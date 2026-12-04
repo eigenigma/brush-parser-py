@@ -1,0 +1,140 @@
+---
+# Every check runs here on Linux x86_64; .github/workflows/CI.yml releases a
+# `v*` tag once the push mirror delivers it to GitHub.
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS && $CI_PIPELINE_SOURCE == "push"
+      when: never
+    - if: $CI_COMMIT_BRANCH
+
+variables:
+  # renovate: datasource=docker depName=ghcr.io/astral-sh/uv
+  UV_VERSION: "0.13.13"
+  # renovate: datasource=docker depName=ghcr.io/pyo3/maturin
+  MATURIN_VERSION: "v1.16.0"
+  # The declared floor, `requires-python` in pyproject.toml.
+  PYTHON_VERSION: "3.12"
+  UV_LINK_MODE: copy
+  UV_PYTHON_DOWNLOADS: never
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+default:
+  interruptible: true
+
+stages:
+  - build
+  - test
+
+.maturin:
+  stage: build
+  image:
+    name: ghcr.io/pyo3/maturin:$MATURIN_VERSION
+    entrypoint: [""]
+
+# The non-slim image carries the C toolchain and curl that rustup and the
+# extension build need; its python3 is the declared floor with a shared
+# libpython, which `cargo test` embeds.
+.rustup:
+  image: ghcr.io/astral-sh/uv:$UV_VERSION-python$PYTHON_VERSION-trixie
+  variables:
+    CARGO_HOME: $CI_PROJECT_DIR/.cargo
+  before_script:
+    - >-
+      curl --proto '=https' --tlsv1.2 --fail --silent --show-error
+      https://sh.rustup.rs
+      | sh -s -- -y --no-modify-path --profile minimal --default-toolchain none
+    - . "$CARGO_HOME/env"
+
+checks:
+  extends: .rustup
+  stage: test
+  needs: []
+  variables:
+    UV_CACHE_DIR: .uv-cache
+  cache:
+    - key:
+        prefix: cargo
+        files:
+          - Cargo.lock
+      paths:
+        - .cargo/registry
+        - .cargo/git
+        - target/
+    - key:
+        prefix: uv
+        files:
+          - uv.lock
+      paths:
+        - $UV_CACHE_DIR
+  script:
+    - rustup toolchain install
+    - cargo fmt --all -- --check
+    - cargo clippy --locked --all-targets -- -D warnings
+    - cargo test --locked
+    - uv sync --locked
+    - uv run ruff check .
+    - uv run ruff format --check .
+    - uv run ty check .
+  after_script:
+    - uv cache prune --ci
+
+wheel:
+  extends: .maturin
+  script:
+    - maturin build --release --locked --out dist
+  artifacts:
+    expire_in: 1 week
+    paths:
+      - dist/*.whl
+
+sdist:
+  extends: .maturin
+  script:
+    - maturin sdist --out dist
+  artifacts:
+    expire_in: 1 week
+    paths:
+      - dist/*.tar.gz
+
+# `uv run --no-project` builds an environment in uv's cache, outside the
+# checkout, from the wheel alone; the checkout only supplies the tests.
+# tests/test_stubs.py runs stubtest against that installed wheel.
+test:
+  stage: test
+  needs: [wheel]
+  image: ghcr.io/astral-sh/uv:$UV_VERSION-python$PYTHON_VERSION-trixie-slim
+  parallel:
+    matrix:
+      - PYTHON_VERSION: ["3.12", "3.13", "3.14"]
+  script:
+    - >-
+      uv run --no-project --python "$PYTHON_VERSION"
+      --with dist/*.whl --with pytest --with mypy
+      -m pytest -q --junitxml=junit.xml
+  artifacts:
+    when: always
+    expire_in: 1 week
+    reports:
+      junit: junit.xml
+
+# The sdist carries no rust-toolchain.toml, so a user installing it builds
+# with their own toolchain; this job builds it on `rust-version` from
+# Cargo.toml, the oldest toolchain the package declares.
+sdist-build:
+  extends: .rustup
+  stage: test
+  needs: [sdist]
+  script:
+    - >-
+      msrv=$(python3 -c 'import tomllib;
+      print(tomllib.load(open("Cargo.toml", "rb"))["package"]["rust-version"])')
+    - rustup toolchain install "$msrv"
+    - export RUSTUP_TOOLCHAIN="$msrv"
+    - cargo --version
+    - uv build --wheel --no-sources --out-dir from-sdist dist/*.tar.gz
+    - >-
+      uv run --no-project --with from-sdist/*.whl
+      python -c "import brush_parser; print(brush_parser.BRUSH_PARSER_VERSION)"
