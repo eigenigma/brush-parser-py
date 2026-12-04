@@ -1,0 +1,13 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  extends: ["config:recommended", "customManagers:gitlabPipelineVersions"],
+  semanticCommits: "enabled",
+  rebaseWhen: "conflicted",
+  packageRules: [
+    {
+      description: "Advance uv.lock within the declared dev-dependency ranges",
+      matchManagers: ["pep621"],
+      rangeStrategy: "update-lockfile",
+    },
+  ],
+}
