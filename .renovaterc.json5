@@ -9,5 +9,11 @@
       matchManagers: ["pep621"],
       rangeStrategy: "update-lockfile",
     },
+    {
+      description: "The release builds stay on the requires-python floor",
+      matchManagers: ["github-actions"],
+      matchDepNames: ["python"],
+      enabled: false,
+    },
   ],
 }
