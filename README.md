@@ -40,15 +40,19 @@ with upstream defaults; the type stubs list them.
 Every class is frozen, compares structurally with `==`, and is unhashable.
 Enum variants are nested classes usable in `match`.
 
-Positions are in characters, not bytes. `SourceSpan` on AST nodes indexes the
-text given to `parse_program`; `WordPieceWithSource.start` / `.end` index the
-string given to the word function. Ranges are end-exclusive.
+Positions are in characters, not bytes: the binding converts upstream's UTF-8
+byte offsets. `SourceSpan` on AST nodes indexes the text given to
+`parse_program`; `WordPieceWithSource.start` / `.end` index the string given
+to the word function. Ranges are end-exclusive.
 
 ## Errors
 
 `ParseError` (with `.position`) and `WordParseError` (with `.input`) are
-`ValueError` subclasses. There is no time or recursion guard; callers that
-need a bound run the parse in a subprocess.
+`ValueError` subclasses. The binding adds no time or recursion bound of its
+own; callers that need one run the parse in a subprocess. The upstream
+tokenizer rejects more than 32 nested bracket-delimited expansions, such as
+`$(`, in `parse_program`. That limit does not cover every input: `parse_word`
+accepts `${x:-...}` nested deeper than that.
 
 ## Versioning
 
