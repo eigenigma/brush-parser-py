@@ -2,7 +2,9 @@ use brush_parser::word as upstream;
 use pyo3::prelude::*;
 
 use crate::ast::words::UnexpandedArithmeticExpr;
-use crate::value::{FromRust, Seq, enum_node, node_enum, node_struct};
+use crate::value::{
+    Conversion, FromRust, Seq, enum_node, from_rust_struct, node_enum, node_struct,
+};
 use crate::word::expressions::ParameterExpr;
 
 node_struct! {
@@ -83,125 +85,57 @@ node_enum! {
     }
 }
 
-/// Byte-index to char-index table for one word, built once per parse so every
-/// piece resolves its offsets in constant time.
-struct CharOffsets {
-    /// `None` when the word is ASCII and byte indices are char indices.
-    by_byte: Option<Vec<usize>>,
-}
+from_rust_struct!(upstream::WordPieceWithSource => WordPieceWithSource, |cx, value| {
+    piece: value.piece,
+    start: cx.char_index(value.start_index)?,
+    end: cx.char_index(value.end_index)?,
+});
 
-impl CharOffsets {
-    fn new(word: &str) -> Self {
-        if word.is_ascii() {
-            return Self { by_byte: None };
-        }
-        let mut by_byte = vec![0; word.len() + 1];
-        let mut chars = 0;
-        for (byte, ch) in word.char_indices() {
-            by_byte[byte] = chars;
-            by_byte[byte + 1..byte + ch.len_utf8()].fill(chars + 1);
-            chars += 1;
-        }
-        by_byte[word.len()] = chars;
-        Self {
-            by_byte: Some(by_byte),
-        }
-    }
-
-    /// Char index of the char starting at `byte_index`; a byte inside a
-    /// multi-byte char maps to the following char, and the end of the word to
-    /// the char count.
-    fn get(&self, byte_index: usize) -> usize {
-        match &self.by_byte {
-            None => byte_index,
-            Some(by_byte) => by_byte[byte_index],
-        }
-    }
-}
-
-/// Translates the upstream byte offsets into char offsets of `word`.
-pub fn pieces_from_rust(
-    py: Python<'_>,
-    word: &str,
-    pieces: &[upstream::WordPieceWithSource],
-) -> PyResult<Seq<WordPieceWithSource>> {
-    pieces_with_offsets(py, &CharOffsets::new(word), pieces)
-}
-
-fn pieces_with_offsets(
-    py: Python<'_>,
-    offsets: &CharOffsets,
-    pieces: &[upstream::WordPieceWithSource],
-) -> PyResult<Seq<WordPieceWithSource>> {
-    let items = pieces
-        .iter()
-        .map(|piece| piece_with_source(py, offsets, piece))
-        .collect::<PyResult<Vec<_>>>()?;
-    Seq::from_items(py, items)
-}
-
-fn piece_with_source(
-    py: Python<'_>,
-    offsets: &CharOffsets,
-    value: &upstream::WordPieceWithSource,
-) -> PyResult<Py<WordPieceWithSource>> {
-    Py::new(
-        py,
-        WordPieceWithSource {
-            piece: word_piece(py, offsets, &value.piece)?,
-            start: offsets.get(value.start_index),
-            end: offsets.get(value.end_index),
-        },
-    )
-}
-
-fn word_piece(
-    py: Python<'_>,
-    offsets: &CharOffsets,
-    value: &upstream::WordPiece,
-) -> PyResult<Py<WordPiece>> {
-    let node = match value {
-        upstream::WordPiece::Text(text) => WordPiece::Text { text: text.clone() },
-        upstream::WordPiece::SingleQuotedText(text) => {
-            WordPiece::SingleQuotedText { text: text.clone() }
-        }
-        upstream::WordPiece::AnsiCQuotedText(text) => {
-            WordPiece::AnsiCQuotedText { text: text.clone() }
-        }
-        upstream::WordPiece::DoubleQuotedSequence(pieces) => WordPiece::DoubleQuotedSequence {
-            pieces: pieces_with_offsets(py, offsets, pieces)?,
-        },
-        upstream::WordPiece::GettextDoubleQuotedSequence(pieces) => {
-            WordPiece::GettextDoubleQuotedSequence {
-                pieces: pieces_with_offsets(py, offsets, pieces)?,
+impl FromRust<upstream::WordPiece> for Py<WordPiece> {
+    fn from_rust(cx: &Conversion<'_, '_>, value: &upstream::WordPiece) -> PyResult<Self> {
+        let node = match value {
+            upstream::WordPiece::Text(text) => WordPiece::Text { text: text.clone() },
+            upstream::WordPiece::SingleQuotedText(text) => {
+                WordPiece::SingleQuotedText { text: text.clone() }
             }
-        }
-        upstream::WordPiece::TildeExpansion(expr) => WordPiece::TildeExpansion {
-            expr: FromRust::from_rust(py, expr)?,
-        },
-        upstream::WordPiece::ParameterExpansion(expr) => WordPiece::ParameterExpansion {
-            expr: FromRust::from_rust(py, expr)?,
-        },
-        upstream::WordPiece::CommandSubstitution(command) => WordPiece::CommandSubstitution {
-            command: command.clone(),
-        },
-        upstream::WordPiece::BackquotedCommandSubstitution(command) => {
-            WordPiece::BackquotedCommandSubstitution {
+            upstream::WordPiece::AnsiCQuotedText(text) => {
+                WordPiece::AnsiCQuotedText { text: text.clone() }
+            }
+            upstream::WordPiece::DoubleQuotedSequence(pieces) => WordPiece::DoubleQuotedSequence {
+                pieces: FromRust::from_rust(cx, pieces)?,
+            },
+            upstream::WordPiece::GettextDoubleQuotedSequence(pieces) => {
+                WordPiece::GettextDoubleQuotedSequence {
+                    pieces: FromRust::from_rust(cx, pieces)?,
+                }
+            }
+            upstream::WordPiece::TildeExpansion(expr) => WordPiece::TildeExpansion {
+                expr: FromRust::from_rust(cx, expr)?,
+            },
+            upstream::WordPiece::ParameterExpansion(expr) => WordPiece::ParameterExpansion {
+                expr: FromRust::from_rust(cx, expr)?,
+            },
+            upstream::WordPiece::CommandSubstitution(command) => WordPiece::CommandSubstitution {
                 command: command.clone(),
+            },
+            upstream::WordPiece::BackquotedCommandSubstitution(command) => {
+                WordPiece::BackquotedCommandSubstitution {
+                    command: command.clone(),
+                }
             }
-        }
-        upstream::WordPiece::EscapeSequence(text) => {
-            WordPiece::EscapeSequence { text: text.clone() }
-        }
-        upstream::WordPiece::ArithmeticExpression(expr) => WordPiece::ArithmeticExpression {
-            expr: FromRust::from_rust(py, expr)?,
-        },
-    };
-    enum_node(py, node)
+            upstream::WordPiece::EscapeSequence(text) => {
+                WordPiece::EscapeSequence { text: text.clone() }
+            }
+            upstream::WordPiece::ArithmeticExpression(expr) => WordPiece::ArithmeticExpression {
+                expr: FromRust::from_rust(cx, expr)?,
+            },
+        };
+        enum_node(cx.py(), node)
+    }
 }
 
 impl FromRust<upstream::TildeExpr> for Py<TildeExpr> {
-    fn from_rust(py: Python<'_>, value: &upstream::TildeExpr) -> PyResult<Self> {
+    fn from_rust(cx: &Conversion<'_, '_>, value: &upstream::TildeExpr) -> PyResult<Self> {
         let node = match value {
             upstream::TildeExpr::Home => TildeExpr::Home {},
             upstream::TildeExpr::UserHome(user) => TildeExpr::UserHome { user: user.clone() },
@@ -217,7 +151,7 @@ impl FromRust<upstream::TildeExpr> for Py<TildeExpr> {
                 TildeExpr::NthDirFromBottomOfDirStack { n: *n }
             }
         };
-        enum_node(py, node)
+        enum_node(cx.py(), node)
     }
 }
 

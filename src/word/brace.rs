@@ -1,7 +1,7 @@
 use brush_parser::word as upstream;
 use pyo3::prelude::*;
 
-use crate::value::{FromRust, Seq, enum_node, node_enum};
+use crate::value::{Conversion, FromRust, Seq, enum_node, node_enum};
 
 node_enum! {
     BraceExpressionOrText {
@@ -37,21 +37,27 @@ node_enum! {
 }
 
 impl FromRust<upstream::BraceExpressionOrText> for Py<BraceExpressionOrText> {
-    fn from_rust(py: Python<'_>, value: &upstream::BraceExpressionOrText) -> PyResult<Self> {
+    fn from_rust(
+        cx: &Conversion<'_, '_>,
+        value: &upstream::BraceExpressionOrText,
+    ) -> PyResult<Self> {
         let node = match value {
             upstream::BraceExpressionOrText::Expr(members) => BraceExpressionOrText::Expr {
-                members: FromRust::from_rust(py, members)?,
+                members: FromRust::from_rust(cx, members)?,
             },
             upstream::BraceExpressionOrText::Text(text) => {
                 BraceExpressionOrText::Text { text: text.clone() }
             }
         };
-        enum_node(py, node)
+        enum_node(cx.py(), node)
     }
 }
 
 impl FromRust<upstream::BraceExpressionMember> for Py<BraceExpressionMember> {
-    fn from_rust(py: Python<'_>, value: &upstream::BraceExpressionMember) -> PyResult<Self> {
+    fn from_rust(
+        cx: &Conversion<'_, '_>,
+        value: &upstream::BraceExpressionMember,
+    ) -> PyResult<Self> {
         let node = match value {
             upstream::BraceExpressionMember::NumberSequence {
                 start,
@@ -72,10 +78,10 @@ impl FromRust<upstream::BraceExpressionMember> for Py<BraceExpressionMember> {
                 increment: *increment,
             },
             upstream::BraceExpressionMember::Child(items) => BraceExpressionMember::Child {
-                items: FromRust::from_rust(py, items)?,
+                items: FromRust::from_rust(cx, items)?,
             },
         };
-        enum_node(py, node)
+        enum_node(cx.py(), node)
     }
 }
 

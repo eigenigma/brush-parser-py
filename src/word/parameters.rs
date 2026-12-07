@@ -1,7 +1,7 @@
 use brush_parser::word as upstream;
 use pyo3::prelude::*;
 
-use crate::value::{FromRust, enum_node, from_rust_unit_enum, node_enum, unit_enum};
+use crate::value::{Conversion, FromRust, enum_node, from_rust_unit_enum, node_enum, unit_enum};
 
 unit_enum! {
     ParameterTestType {
@@ -103,11 +103,11 @@ node_enum! {
 from_rust_unit_enum!(upstream::ParameterTestType => ParameterTestType { UnsetOrNull, Unset });
 
 impl FromRust<upstream::Parameter> for Py<Parameter> {
-    fn from_rust(py: Python<'_>, value: &upstream::Parameter) -> PyResult<Self> {
+    fn from_rust(cx: &Conversion<'_, '_>, value: &upstream::Parameter) -> PyResult<Self> {
         let node = match value {
             upstream::Parameter::Positional(index) => Parameter::Positional { index: *index },
             upstream::Parameter::Special(parameter) => Parameter::Special {
-                parameter: FromRust::from_rust(py, parameter)?,
+                parameter: FromRust::from_rust(cx, parameter)?,
             },
             upstream::Parameter::Named(name) => Parameter::Named { name: name.clone() },
             upstream::Parameter::NamedWithIndex { name, index } => Parameter::NamedWithIndex {
@@ -121,12 +121,12 @@ impl FromRust<upstream::Parameter> for Py<Parameter> {
                 }
             }
         };
-        enum_node(py, node)
+        enum_node(cx.py(), node)
     }
 }
 
 impl FromRust<upstream::SpecialParameter> for Py<SpecialParameter> {
-    fn from_rust(py: Python<'_>, value: &upstream::SpecialParameter) -> PyResult<Self> {
+    fn from_rust(cx: &Conversion<'_, '_>, value: &upstream::SpecialParameter) -> PyResult<Self> {
         let node = match value {
             upstream::SpecialParameter::AllPositionalParameters { concatenate } => {
                 SpecialParameter::AllPositionalParameters {
@@ -146,7 +146,7 @@ impl FromRust<upstream::SpecialParameter> for Py<SpecialParameter> {
             }
             upstream::SpecialParameter::ShellName => SpecialParameter::ShellName {},
         };
-        enum_node(py, node)
+        enum_node(cx.py(), node)
     }
 }
 
@@ -158,7 +158,10 @@ from_rust_unit_enum!(upstream::SubstringMatchKind => SubstringMatchKind {
 });
 
 impl FromRust<upstream::ParameterTransformOp> for Py<ParameterTransformOp> {
-    fn from_rust(py: Python<'_>, value: &upstream::ParameterTransformOp) -> PyResult<Self> {
+    fn from_rust(
+        cx: &Conversion<'_, '_>,
+        value: &upstream::ParameterTransformOp,
+    ) -> PyResult<Self> {
         let node = match value {
             upstream::ParameterTransformOp::CapitalizeInitial => {
                 ParameterTransformOp::CapitalizeInitial {}
@@ -182,7 +185,7 @@ impl FromRust<upstream::ParameterTransformOp> for Py<ParameterTransformOp> {
             upstream::ParameterTransformOp::ToLowerCase => ParameterTransformOp::ToLowerCase {},
             upstream::ParameterTransformOp::ToUpperCase => ParameterTransformOp::ToUpperCase {},
         };
-        enum_node(py, node)
+        enum_node(cx.py(), node)
     }
 }
 

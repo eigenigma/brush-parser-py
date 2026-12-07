@@ -4,8 +4,8 @@ use pyo3::prelude::*;
 use crate::ast::commands::Command;
 use crate::source::SourceSpan;
 use crate::value::{
-    FromRust, Seq, enum_node, from_rust_struct, from_rust_unit_enum, node_enum, node_struct,
-    unit_enum,
+    Conversion, FromRust, Seq, enum_node, from_rust_struct, from_rust_unit_enum, node_enum,
+    node_struct, unit_enum,
 };
 
 node_struct! {
@@ -84,32 +84,32 @@ from_rust_struct!(upstream::AndOrList => AndOrList, value {
 });
 
 impl FromRust<upstream::AndOr> for Py<AndOr> {
-    fn from_rust(py: Python<'_>, value: &upstream::AndOr) -> PyResult<Self> {
+    fn from_rust(cx: &Conversion<'_, '_>, value: &upstream::AndOr) -> PyResult<Self> {
         let node = match value {
             upstream::AndOr::And(pipeline) => AndOr::And {
-                pipeline: FromRust::from_rust(py, pipeline)?,
+                pipeline: FromRust::from_rust(cx, pipeline)?,
             },
             upstream::AndOr::Or(pipeline) => AndOr::Or {
-                pipeline: FromRust::from_rust(py, pipeline)?,
+                pipeline: FromRust::from_rust(cx, pipeline)?,
             },
         };
-        enum_node(py, node)
+        enum_node(cx.py(), node)
     }
 }
 
 impl FromRust<upstream::PipelineTimed> for Py<PipelineTimed> {
-    fn from_rust(py: Python<'_>, value: &upstream::PipelineTimed) -> PyResult<Self> {
+    fn from_rust(cx: &Conversion<'_, '_>, value: &upstream::PipelineTimed) -> PyResult<Self> {
         let node = match value {
             upstream::PipelineTimed::Timed(loc) => PipelineTimed::Timed {
-                loc: FromRust::from_rust(py, loc)?,
+                loc: FromRust::from_rust(cx, loc)?,
             },
             upstream::PipelineTimed::TimedWithPosixOutput(loc) => {
                 PipelineTimed::TimedWithPosixOutput {
-                    loc: FromRust::from_rust(py, loc)?,
+                    loc: FromRust::from_rust(cx, loc)?,
                 }
             }
         };
-        enum_node(py, node)
+        enum_node(cx.py(), node)
     }
 }
 

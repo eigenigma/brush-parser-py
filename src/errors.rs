@@ -3,7 +3,7 @@ use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 
 use crate::source::SourcePosition;
-use crate::value::FromRust;
+use crate::value::{Conversion, FromRust};
 
 create_exception!(
     brush_parser._core,
@@ -21,17 +21,17 @@ create_exception!(
     "A word failed to parse. `input` is the text handed to the word parser."
 );
 
-pub fn parse_error(py: Python<'_>, error: &brush_parser::ParseError) -> PyErr {
+pub fn parse_error(cx: &Conversion<'_, '_>, error: &brush_parser::ParseError) -> PyErr {
     let position = match error {
         brush_parser::ParseError::ParsingNear(position) => Some(position),
         brush_parser::ParseError::Tokenizing { position, .. } => position.as_ref(),
         brush_parser::ParseError::ParsingAtEndOfInput => None,
     };
     let position = position
-        .map(|position| Py::<SourcePosition>::from_rust(py, position))
+        .map(|position| Py::<SourcePosition>::from_rust(cx, position))
         .transpose();
     with_attribute(
-        py,
+        cx.py(),
         ParseError::new_err(error.to_string()),
         "position",
         position,

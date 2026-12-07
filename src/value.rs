@@ -1,20 +1,60 @@
+use std::cell::OnceCell;
 use std::convert::Infallible;
 use std::marker::PhantomData;
 use std::sync::Arc;
 
+use pyo3::exceptions::PyRuntimeError;
 use pyo3::prelude::*;
 use pyo3::types::{PyBool, PyString, PyTuple, PyType};
 use pyo3::{Borrowed, PyTypeCheck};
 
+use crate::offsets::CharOffsets;
+
+/// What one entry point hands to every conversion: the Python token and the
+/// text it received, which the byte offsets reported by upstream index.
+pub struct Conversion<'py, 'text> {
+    py: Python<'py>,
+    text: &'text str,
+    offsets: OnceCell<CharOffsets>,
+}
+
+impl<'py, 'text> Conversion<'py, 'text> {
+    pub fn new(py: Python<'py>, text: &'text str) -> Self {
+        Self {
+            py,
+            text,
+            offsets: OnceCell::new(),
+        }
+    }
+
+    pub fn py(&self) -> Python<'py> {
+        self.py
+    }
+
+    /// Char index of the char starting at `byte_offset`; the end of the text
+    /// maps to the char count. An offset beyond the text or inside a
+    /// multi-byte char raises `RuntimeError`.
+    pub fn char_index(&self, byte_offset: usize) -> PyResult<usize> {
+        self.offsets
+            .get_or_init(|| CharOffsets::new(self.text))
+            .char_index(self.text, byte_offset)
+            .map_err(|invalid| {
+                PyRuntimeError::new_err(format!(
+                    "brush-parser reported an invalid offset: {invalid}"
+                ))
+            })
+    }
+}
+
 pub trait FromRust<T>: Sized {
-    fn from_rust(py: Python<'_>, value: &T) -> PyResult<Self>;
+    fn from_rust(cx: &Conversion<'_, '_>, value: &T) -> PyResult<Self>;
 }
 
 macro_rules! identity_from_rust {
     ($($ty:ty),+ $(,)?) => {
         $(
             impl FromRust<$ty> for $ty {
-                fn from_rust(_py: Python<'_>, value: &$ty) -> PyResult<Self> {
+                fn from_rust(_cx: &Conversion<'_, '_>, value: &$ty) -> PyResult<Self> {
                     Ok(value.clone())
                 }
             }
@@ -25,23 +65,23 @@ macro_rules! identity_from_rust {
 identity_from_rust!(String, bool, char, i32, i64, u32, usize);
 
 impl<T, U: FromRust<T>> FromRust<Option<T>> for Option<U> {
-    fn from_rust(py: Python<'_>, value: &Option<T>) -> PyResult<Self> {
+    fn from_rust(cx: &Conversion<'_, '_>, value: &Option<T>) -> PyResult<Self> {
         value
             .as_ref()
-            .map(|inner| U::from_rust(py, inner))
+            .map(|inner| U::from_rust(cx, inner))
             .transpose()
     }
 }
 
 impl<T, U: FromRust<T>> FromRust<Box<T>> for U {
-    fn from_rust(py: Python<'_>, value: &Box<T>) -> PyResult<Self> {
-        U::from_rust(py, value)
+    fn from_rust(cx: &Conversion<'_, '_>, value: &Box<T>) -> PyResult<Self> {
+        U::from_rust(cx, value)
     }
 }
 
 impl<T, U: FromRust<T>> FromRust<Arc<T>> for U {
-    fn from_rust(py: Python<'_>, value: &Arc<T>) -> PyResult<Self> {
-        U::from_rust(py, value)
+    fn from_rust(cx: &Conversion<'_, '_>, value: &Arc<T>) -> PyResult<Self> {
+        U::from_rust(cx, value)
     }
 }
 
@@ -53,7 +93,7 @@ pub struct Seq<T> {
 }
 
 impl<T> Seq<T> {
-    pub fn from_items(py: Python<'_>, items: Vec<Py<T>>) -> PyResult<Self> {
+    fn from_items(py: Python<'_>, items: Vec<Py<T>>) -> PyResult<Self> {
         Ok(Self {
             tuple: PyTuple::new(py, items.into_iter().map(Py::into_any))?.unbind(),
             element: PhantomData,
@@ -65,12 +105,12 @@ impl<T, U> FromRust<Vec<T>> for Seq<U>
 where
     Py<U>: FromRust<T>,
 {
-    fn from_rust(py: Python<'_>, value: &Vec<T>) -> PyResult<Self> {
+    fn from_rust(cx: &Conversion<'_, '_>, value: &Vec<T>) -> PyResult<Self> {
         let items = value
             .iter()
-            .map(|item| Py::<U>::from_rust(py, item))
+            .map(|item| Py::<U>::from_rust(cx, item))
             .collect::<PyResult<Vec<_>>>()?;
-        Self::from_items(py, items)
+        Self::from_items(cx.py(), items)
     }
 }
 
@@ -292,16 +332,28 @@ pub fn member_reduce<'py>(
 }
 
 /// Implements [`FromRust`] for a struct node by converting each listed
-/// source expression into the matching field.
+/// source expression into the matching field. The `|cx, value|` form names
+/// the conversion context, for a source expression that needs it.
 macro_rules! from_rust_struct {
     (
         $rust:ty => $node:ident, $value:ident { $( $field:ident : $source:expr ),+ $(,)? }
     ) => {
+        $crate::value::from_rust_struct!($rust => $node, |cx, $value| {
+            $( $field: $source ),+
+        });
+    };
+    (
+        $rust:ty => $node:ident,
+        |$cx:ident, $value:ident| { $( $field:ident : $source:expr ),+ $(,)? }
+    ) => {
         impl $crate::value::FromRust<$rust> for ::pyo3::Py<$node> {
-            fn from_rust(py: ::pyo3::Python<'_>, $value: &$rust) -> ::pyo3::PyResult<Self> {
+            fn from_rust(
+                $cx: &$crate::value::Conversion<'_, '_>,
+                $value: &$rust,
+            ) -> ::pyo3::PyResult<Self> {
                 ::pyo3::Py::new(
-                    py,
-                    $node { $( $field: $crate::value::FromRust::from_rust(py, &$source)? ),+ },
+                    $cx.py(),
+                    $node { $( $field: $crate::value::FromRust::from_rust($cx, &$source)? ),+ },
                 )
             }
         }
@@ -313,13 +365,13 @@ macro_rules! from_rust_unit_enum {
     ($module:ident :: $rust:ident => $node:ident { $($variant:ident),+ $(,)? }) => {
         impl $crate::value::FromRust<$module::$rust> for ::pyo3::Py<$node> {
             fn from_rust(
-                py: ::pyo3::Python<'_>,
+                cx: &$crate::value::Conversion<'_, '_>,
                 value: &$module::$rust,
             ) -> ::pyo3::PyResult<Self> {
                 let node = match value {
                     $( $module::$rust::$variant => $node::$variant, )+
                 };
-                ::pyo3::Py::new(py, node)
+                ::pyo3::Py::new(cx.py(), node)
             }
         }
     };
@@ -335,3 +387,42 @@ where
 }
 
 pub(crate) use {from_rust_struct, from_rust_unit_enum, node_enum, node_struct, unit_enum};
+
+#[cfg(test)]
+mod tests {
+    use pyo3::exceptions::PyRuntimeError;
+    use pyo3::prelude::*;
+
+    use super::Conversion;
+
+    #[test]
+    fn char_index_converts_through_the_text() {
+        Python::initialize();
+        Python::attach(|py| {
+            let cx = Conversion::new(py, "\u{e9}x");
+            assert_eq!(cx.char_index(2).ok(), Some(1));
+            assert_eq!(cx.char_index(3).ok(), Some(2));
+        });
+    }
+
+    #[test]
+    fn invalid_offset_raises_runtime_error_naming_the_offset() {
+        Python::initialize();
+        Python::attach(|py| {
+            let cx = Conversion::new(py, "\u{e9}x");
+            for byte_offset in [1, 4] {
+                let failure = cx.char_index(byte_offset).map_err(|error| {
+                    (
+                        error.is_instance_of::<PyRuntimeError>(py),
+                        error.value(py).to_string(),
+                    )
+                });
+                let message = format!(
+                    "brush-parser reported an invalid offset: byte offset {byte_offset} is not a \
+                     char boundary of the 3-byte text"
+                );
+                assert_eq!(failure, Err((true, message)));
+            }
+        });
+    }
+}

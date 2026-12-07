@@ -4,7 +4,8 @@ use pyo3::prelude::*;
 use crate::ast::words::Word;
 use crate::source::SourceSpan;
 use crate::value::{
-    FromRust, enum_node, from_rust_struct, from_rust_unit_enum, node_enum, node_struct, unit_enum,
+    Conversion, FromRust, enum_node, from_rust_struct, from_rust_unit_enum, node_enum, node_struct,
+    unit_enum,
 };
 
 node_struct! {
@@ -144,37 +145,37 @@ from_rust_struct!(upstream::ExtendedTestExprCommand => ExtendedTestExprCommand, 
 });
 
 impl FromRust<upstream::ExtendedTestExpr> for Py<ExtendedTestExpr> {
-    fn from_rust(py: Python<'_>, value: &upstream::ExtendedTestExpr) -> PyResult<Self> {
+    fn from_rust(cx: &Conversion<'_, '_>, value: &upstream::ExtendedTestExpr) -> PyResult<Self> {
         let node = match value {
             upstream::ExtendedTestExpr::And(left, right) => ExtendedTestExpr::And {
-                left: FromRust::from_rust(py, left)?,
-                right: FromRust::from_rust(py, right)?,
+                left: FromRust::from_rust(cx, left)?,
+                right: FromRust::from_rust(cx, right)?,
             },
             upstream::ExtendedTestExpr::Or(left, right) => ExtendedTestExpr::Or {
-                left: FromRust::from_rust(py, left)?,
-                right: FromRust::from_rust(py, right)?,
+                left: FromRust::from_rust(cx, left)?,
+                right: FromRust::from_rust(cx, right)?,
             },
             upstream::ExtendedTestExpr::Not(expr) => ExtendedTestExpr::Not {
-                expr: FromRust::from_rust(py, expr)?,
+                expr: FromRust::from_rust(cx, expr)?,
             },
             upstream::ExtendedTestExpr::Parenthesized(expr) => ExtendedTestExpr::Parenthesized {
-                expr: FromRust::from_rust(py, expr)?,
+                expr: FromRust::from_rust(cx, expr)?,
             },
             upstream::ExtendedTestExpr::UnaryTest(predicate, operand) => {
                 ExtendedTestExpr::UnaryTest {
-                    predicate: FromRust::from_rust(py, predicate)?,
-                    operand: FromRust::from_rust(py, operand)?,
+                    predicate: FromRust::from_rust(cx, predicate)?,
+                    operand: FromRust::from_rust(cx, operand)?,
                 }
             }
             upstream::ExtendedTestExpr::BinaryTest(predicate, left, right) => {
                 ExtendedTestExpr::BinaryTest {
-                    predicate: FromRust::from_rust(py, predicate)?,
-                    left: FromRust::from_rust(py, left)?,
-                    right: FromRust::from_rust(py, right)?,
+                    predicate: FromRust::from_rust(cx, predicate)?,
+                    left: FromRust::from_rust(cx, left)?,
+                    right: FromRust::from_rust(cx, right)?,
                 }
             }
         };
-        enum_node(py, node)
+        enum_node(cx.py(), node)
     }
 }
 

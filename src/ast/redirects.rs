@@ -5,8 +5,8 @@ use crate::ast::commands::ProcessSubstitutionKind;
 use crate::ast::compound::SubshellCommand;
 use crate::ast::words::Word;
 use crate::value::{
-    FromRust, Seq, enum_node, from_rust_struct, from_rust_unit_enum, node_enum, node_struct,
-    unit_enum,
+    Conversion, FromRust, Seq, enum_node, from_rust_struct, from_rust_unit_enum, node_enum,
+    node_struct, unit_enum,
 };
 
 node_struct! {
@@ -91,27 +91,27 @@ node_struct! {
 from_rust_struct!(upstream::RedirectList => RedirectList, value { items: value.0 });
 
 impl FromRust<upstream::IoRedirect> for Py<IoRedirect> {
-    fn from_rust(py: Python<'_>, value: &upstream::IoRedirect) -> PyResult<Self> {
+    fn from_rust(cx: &Conversion<'_, '_>, value: &upstream::IoRedirect) -> PyResult<Self> {
         let node = match value {
             upstream::IoRedirect::File(fd, kind, target) => IoRedirect::File {
                 fd: *fd,
-                kind: FromRust::from_rust(py, kind)?,
-                target: FromRust::from_rust(py, target)?,
+                kind: FromRust::from_rust(cx, kind)?,
+                target: FromRust::from_rust(cx, target)?,
             },
             upstream::IoRedirect::HereDocument(fd, document) => IoRedirect::HereDocument {
                 fd: *fd,
-                document: FromRust::from_rust(py, document)?,
+                document: FromRust::from_rust(cx, document)?,
             },
             upstream::IoRedirect::HereString(fd, word) => IoRedirect::HereString {
                 fd: *fd,
-                word: FromRust::from_rust(py, word)?,
+                word: FromRust::from_rust(cx, word)?,
             },
             upstream::IoRedirect::OutputAndError(target, append) => IoRedirect::OutputAndError {
-                target: FromRust::from_rust(py, target)?,
+                target: FromRust::from_rust(cx, target)?,
                 append: *append,
             },
         };
-        enum_node(py, node)
+        enum_node(cx.py(), node)
     }
 }
 
@@ -126,23 +126,26 @@ from_rust_unit_enum!(upstream::IoFileRedirectKind => IoFileRedirectKind {
 });
 
 impl FromRust<upstream::IoFileRedirectTarget> for Py<IoFileRedirectTarget> {
-    fn from_rust(py: Python<'_>, value: &upstream::IoFileRedirectTarget) -> PyResult<Self> {
+    fn from_rust(
+        cx: &Conversion<'_, '_>,
+        value: &upstream::IoFileRedirectTarget,
+    ) -> PyResult<Self> {
         let node = match value {
             upstream::IoFileRedirectTarget::Filename(word) => IoFileRedirectTarget::Filename {
-                word: FromRust::from_rust(py, word)?,
+                word: FromRust::from_rust(cx, word)?,
             },
             upstream::IoFileRedirectTarget::Fd(fd) => IoFileRedirectTarget::Fd { fd: *fd },
             upstream::IoFileRedirectTarget::ProcessSubstitution(kind, command) => {
                 IoFileRedirectTarget::ProcessSubstitution {
-                    kind: FromRust::from_rust(py, kind)?,
-                    command: FromRust::from_rust(py, command)?,
+                    kind: FromRust::from_rust(cx, kind)?,
+                    command: FromRust::from_rust(cx, command)?,
                 }
             }
             upstream::IoFileRedirectTarget::Duplicate(word) => IoFileRedirectTarget::Duplicate {
-                word: FromRust::from_rust(py, word)?,
+                word: FromRust::from_rust(cx, word)?,
             },
         };
-        enum_node(py, node)
+        enum_node(cx.py(), node)
     }
 }
 

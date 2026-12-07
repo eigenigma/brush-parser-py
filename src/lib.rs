@@ -3,6 +3,7 @@
 
 mod ast;
 mod errors;
+mod offsets;
 mod options;
 mod source;
 mod value;
@@ -14,10 +15,10 @@ use brush_parser::Parser;
 use pyo3::prelude::*;
 
 use crate::ast::lists::Program;
-use crate::value::{FromRust, Seq};
+use crate::value::{Conversion, FromRust, Seq};
 use crate::word::brace::BraceExpressionOrText;
 use crate::word::parameters::Parameter;
-use crate::word::pieces::{WordPieceWithSource, pieces_from_rust};
+use crate::word::pieces::WordPieceWithSource;
 
 /// Exact, because `Cargo.toml` pins `brush-parser` with `=`.
 pub const BRUSH_PARSER_VERSION: &str = "0.4.0";
@@ -54,9 +55,10 @@ fn parse_program(
         let mut parser = Parser::new(BufReader::new(text.as_bytes()), &options);
         parser.parse_program()
     });
+    let cx = Conversion::new(py, text);
     match parsed {
-        Ok(program) => Py::<Program>::from_rust(py, &program),
-        Err(error) => Err(errors::parse_error(py, &error)),
+        Ok(program) => Py::<Program>::from_rust(&cx, &program),
+        Err(error) => Err(errors::parse_error(&cx, &error)),
     }
 }
 
@@ -89,7 +91,7 @@ fn parse_word(
         tilde_expansion_after_colon,
     );
     let parsed = py.detach(|| brush_parser::word::parse(word, &options));
-    word_pieces(py, word, parsed)
+    convert_word(py, word, parsed)
 }
 
 /// Quotes in `word` are literal characters. Raises `WordParseError` with
@@ -121,7 +123,7 @@ fn parse_heredoc(
         tilde_expansion_after_colon,
     );
     let parsed = py.detach(|| brush_parser::word::parse_heredoc(word, &options));
-    word_pieces(py, word, parsed)
+    convert_word(py, word, parsed)
 }
 
 /// `word` is the text inside a `${...}` reference. Raises `WordParseError`
@@ -153,10 +155,7 @@ fn parse_parameter(
         tilde_expansion_after_colon,
     );
     let parsed = py.detach(|| brush_parser::word::parse_parameter(word, &options));
-    match parsed {
-        Ok(parameter) => Py::<Parameter>::from_rust(py, &parameter),
-        Err(error) => Err(errors::word_parse_error(py, word, &error)),
-    }
+    convert_word(py, word, parsed)
 }
 
 /// `None` when the word holds no expansion. Raises `WordParseError` with
@@ -188,19 +187,16 @@ fn parse_brace_expansions(
         tilde_expansion_after_colon,
     );
     let parsed = py.detach(|| brush_parser::word::parse_brace_expansions(word, &options));
-    match parsed {
-        Ok(expansions) => FromRust::from_rust(py, &expansions),
-        Err(error) => Err(errors::word_parse_error(py, word, &error)),
-    }
+    convert_word(py, word, parsed)
 }
 
-fn word_pieces(
+fn convert_word<T, U: FromRust<T>>(
     py: Python<'_>,
     word: &str,
-    parsed: Result<Vec<brush_parser::word::WordPieceWithSource>, brush_parser::WordParseError>,
-) -> PyResult<Seq<WordPieceWithSource>> {
+    parsed: Result<T, brush_parser::WordParseError>,
+) -> PyResult<U> {
     match parsed {
-        Ok(pieces) => pieces_from_rust(py, word, &pieces),
+        Ok(value) => U::from_rust(&Conversion::new(py, word), &value),
         Err(error) => Err(errors::word_parse_error(py, word, &error)),
     }
 }
