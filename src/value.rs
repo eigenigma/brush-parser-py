@@ -298,7 +298,7 @@ macro_rules! unit_enum {
         $name:ident { $( $(#[$variant_meta:meta])* $variant:ident ),+ $(,)? }
     ) => {
         $(#[$meta])*
-        #[::pyo3::pyclass(frozen, eq, skip_from_py_object, module = "brush_parser._core")]
+        #[::pyo3::pyclass(frozen, eq, module = "brush_parser._core")]
         #[derive(Clone, Copy, PartialEq, Eq)]
         pub enum $name {
             $( $(#[$variant_meta])* $variant, )+
