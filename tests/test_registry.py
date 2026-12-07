@@ -106,4 +106,4 @@ def test_variant_classes_report_the_core_module():
 
 
 def test_version_constant():
-    assert core.BRUSH_PARSER_VERSION == "0.4.0"
+    assert core.BRUSH_PARSER_VERSION == "0.5.0"

@@ -6,6 +6,7 @@ use crate::ast::clauses::{
     WhileOrUntilClauseCommand,
 };
 use crate::ast::commands::Command;
+use crate::ast::extended_test::ExtendedTestExprCommand;
 use crate::ast::lists::CompoundList;
 use crate::ast::redirects::RedirectList;
 use crate::ast::words::{UnexpandedArithmeticExpr, Word};
@@ -53,6 +54,10 @@ node_enum! {
         /// `coproc [name] command`
         Coprocess {
             command: Py<CoprocessCommand>
+        },
+        /// `[[ expr ]]`
+        ExtendedTest {
+            command: Py<ExtendedTestExprCommand>
         },
     }
 }
@@ -123,6 +128,9 @@ impl FromRust<upstream::CompoundCommand> for Py<CompoundCommand> {
                 command: FromRust::from_rust(cx, command)?,
             },
             upstream::CompoundCommand::Coprocess(command) => CompoundCommand::Coprocess {
+                command: FromRust::from_rust(cx, command)?,
+            },
+            upstream::CompoundCommand::ExtendedTest(command) => CompoundCommand::ExtendedTest {
                 command: FromRust::from_rust(cx, command)?,
             },
         };

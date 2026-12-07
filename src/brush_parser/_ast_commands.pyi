@@ -1,7 +1,6 @@
 from typing import ClassVar, Self, final
 
 from ._ast_compound import CompoundCommand, FunctionDefinition, SubshellCommand
-from ._ast_extended_test import ExtendedTestExprCommand
 from ._ast_redirects import IoRedirect, RedirectList
 from ._source import SourceSpan
 
@@ -32,17 +31,6 @@ class Command:
         def __new__(cls, definition: FunctionDefinition) -> Self: ...
         @property
         def definition(self) -> FunctionDefinition: ...
-
-    @final
-    class ExtendedTest(Command):
-        __match_args__ = ("command", "redirects")
-        def __new__(
-            cls, command: ExtendedTestExprCommand, redirects: RedirectList | None
-        ) -> Self: ...
-        @property
-        def command(self) -> ExtendedTestExprCommand: ...
-        @property
-        def redirects(self) -> RedirectList | None: ...
 
 @final
 class SimpleCommand:

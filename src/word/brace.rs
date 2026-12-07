@@ -21,7 +21,10 @@ node_enum! {
         NumberSequence {
             start: i64,
             end: i64,
-            increment: i64
+            increment: i64,
+            /// Width each member is zero-padded to; set when either bound is
+            /// written with a leading zero.
+            zero_padded_width: Option<usize>
         },
         /// `{start..end..increment}` over single characters, `end` inclusive.
         CharSequence {
@@ -63,10 +66,12 @@ impl FromRust<upstream::BraceExpressionMember> for Py<BraceExpressionMember> {
                 start,
                 end,
                 increment,
+                zero_padded_width,
             } => BraceExpressionMember::NumberSequence {
                 start: *start,
                 end: *end,
                 increment: *increment,
+                zero_padded_width: *zero_padded_width,
             },
             upstream::BraceExpressionMember::CharSequence {
                 start,

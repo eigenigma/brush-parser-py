@@ -16,7 +16,7 @@ name = "_core"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-brush-parser = "=0.4.0"
+brush-parser = "=0.5.0"
 pyo3 = "0.29"
 
 [lints.rust]

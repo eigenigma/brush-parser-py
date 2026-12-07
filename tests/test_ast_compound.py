@@ -17,6 +17,7 @@ from tests._helpers import compound, first_command, narrow, span, word
         ("while a; do b; done", core.CompoundCommand.WhileClause),
         ("until a; do b; done", core.CompoundCommand.UntilClause),
         ("coproc a", core.CompoundCommand.Coprocess),
+        ("[[ -n x ]]", core.CompoundCommand.ExtendedTest),
     ],
 )
 def test_compound_command_variants(text, variant):
@@ -39,14 +40,16 @@ def test_arithmetic_for_clause():
     assert command.body.loc == span(23, 33)
     assert command.loc == span(0, 33)
 
-    empty = compound("for (( ; ; )); do a; done", loop).command
+
+@pytest.mark.parametrize(
+    "text", ["for (( ; ; )); do a; done", "for ((;;)); do a; done"]
+)
+def test_empty_arithmetic_for_clause(text):
+    command = compound(text, core.CompoundCommand.ArithmeticForClause).command
     blank = core.UnexpandedArithmeticExpr("")
-    assert (empty.initializer, empty.condition, empty.updater) == (blank, blank, blank)
-
-
-def test_upstream_rejects_unspaced_empty_arithmetic_for():
-    with pytest.raises(core.ParseError):
-        core.parse_program("for ((;;)); do a; done")
+    assert command.initializer == blank
+    assert command.condition == blank
+    assert command.updater == blank
 
 
 def test_brace_group_and_subshell():
@@ -57,6 +60,14 @@ def test_brace_group_and_subshell():
 
     subshell = compound("( a )", core.CompoundCommand.Subshell).command
     assert subshell.loc == span(0, 5)
+
+
+def test_nested_subshell():
+    outer = compound("( ( echo nested ) )", core.CompoundCommand.Subshell).command
+    assert outer.loc == span(0, 19)
+    nested = narrow(outer.list.items[0].list.first.seq[0], core.Command.Compound)
+    inner = narrow(nested.command, core.CompoundCommand.Subshell).command
+    assert inner.loc == span(2, 17)
 
 
 def test_for_clause_values():
@@ -99,6 +110,13 @@ def test_if_clause_with_elif_and_else():
     assert plain.command.elses is None
 
 
+def test_if_clause_span_runs_from_if_through_fi():
+    text = "if a; then b; fi; c"
+    loc = compound(text, core.CompoundCommand.IfClause).command.loc
+    assert loc == span(0, 16)
+    assert text[loc.start.index : loc.end.index] == "if a; then b; fi"
+
+
 def test_while_and_until_share_one_shape():
     loop = compound("until a; do b; done", core.CompoundCommand.UntilClause).command
     assert isinstance(loop, core.WhileOrUntilClauseCommand)
@@ -127,3 +145,11 @@ def test_function_body_is_a_compound_command_with_redirects():
     assert body.redirects is not None
     redirect = narrow(body.redirects.items[0], core.IoRedirect.File)
     assert redirect.target == core.IoFileRedirectTarget.Filename(word("o", 12))
+
+
+def test_function_body_can_be_an_extended_test():
+    command = narrow(first_command("f() [[ -n x ]]"), core.Command.Function)
+    body = command.definition.body
+    test = narrow(body.command, core.CompoundCommand.ExtendedTest).command
+    assert test.loc == span(4, 14)
+    assert body.redirects is None

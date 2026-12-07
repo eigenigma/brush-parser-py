@@ -17,10 +17,9 @@ def test_command_variants():
     assert isinstance(first_command("a"), core.Command.Simple)
     assert isinstance(first_command("{ a; }"), core.Command.Compound)
     assert isinstance(first_command("f() { a; }"), core.Command.Function)
-    assert isinstance(first_command("[[ -n x ]]"), core.Command.ExtendedTest)
 
 
-def test_compound_and_extended_test_carry_redirects():
+def test_compound_carries_redirects():
     grouped = narrow(first_command("{ a; } >f"), core.Command.Compound)
     assert grouped.redirects == core.RedirectList(
         (
@@ -33,11 +32,17 @@ def test_compound_and_extended_test_carry_redirects():
     )
     assert narrow(first_command("{ a; }"), core.Command.Compound).redirects is None
 
-    test = narrow(first_command("[[ -n x ]] 2>e"), core.Command.ExtendedTest)
-    assert test.redirects is not None
-    assert narrow(test.redirects.items[0], core.IoRedirect.File).fd == 2
-    bare = narrow(first_command("[[ -n x ]]"), core.Command.ExtendedTest)
-    assert bare.redirects is None
+    test = narrow(first_command("[[ -n x ]] 2>e"), core.Command.Compound)
+    assert isinstance(test.command, core.CompoundCommand.ExtendedTest)
+    assert test.redirects == core.RedirectList(
+        (
+            core.IoRedirect.File(
+                2,
+                core.IoFileRedirectKind.Write,
+                core.IoFileRedirectTarget.Filename(word("e", 13)),
+            ),
+        )
+    )
 
 
 def test_simple_command_prefix_name_suffix():

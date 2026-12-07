@@ -1,7 +1,7 @@
 import pytest
 
 from brush_parser import _core as core
-from tests._helpers import first_command, narrow, span, word
+from tests._helpers import compound, narrow, span, word
 
 UNARY = {
     "-e": core.UnaryPredicate.FileExists,
@@ -50,7 +50,7 @@ BINARY = {
 
 
 def extended_test(text: str) -> core.ExtendedTestExprCommand:
-    return narrow(first_command(text), core.Command.ExtendedTest).command
+    return compound(text, core.CompoundCommand.ExtendedTest).command
 
 
 def expr(text: str) -> core.ExtendedTestExpr:

@@ -21,7 +21,7 @@ use crate::word::parameters::Parameter;
 use crate::word::pieces::WordPieceWithSource;
 
 /// Exact, because `Cargo.toml` pins `brush-parser` with `=`.
-pub const BRUSH_PARSER_VERSION: &str = "0.4.0";
+pub const BRUSH_PARSER_VERSION: &str = "0.5.0";
 
 /// Raises `ParseError`. The keyword options mirror upstream `ParserOptions`
 /// and its defaults, as they do on every entry point here.

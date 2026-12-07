@@ -6,7 +6,6 @@ use pyo3::prelude::*;
 use pyo3::types::PyTuple;
 
 use crate::ast::compound::{CompoundCommand, FunctionDefinition, SubshellCommand};
-use crate::ast::extended_test::ExtendedTestExprCommand;
 use crate::ast::redirects::{IoRedirect, RedirectList};
 use crate::ast::words::Word;
 use crate::source::SourceSpan;
@@ -27,11 +26,6 @@ node_enum! {
         },
         Function {
             definition: Py<FunctionDefinition>
-        },
-        /// `[[ expr ]]`
-        ExtendedTest {
-            command: Py<ExtendedTestExprCommand>,
-            redirects: Option<Py<RedirectList>>
         },
     }
 }
@@ -129,10 +123,6 @@ impl FromRust<upstream::Command> for Py<Command> {
             },
             upstream::Command::Function(definition) => Command::Function {
                 definition: FromRust::from_rust(cx, definition)?,
-            },
-            upstream::Command::ExtendedTest(command, redirects) => Command::ExtendedTest {
-                command: FromRust::from_rust(cx, command)?,
-                redirects: FromRust::from_rust(cx, redirects)?,
             },
         };
         enum_node(cx.py(), node)

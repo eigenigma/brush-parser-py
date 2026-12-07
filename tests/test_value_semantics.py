@@ -8,11 +8,14 @@ from unittest.mock import ANY
 import pytest
 
 from brush_parser import _core as core
+from tests._helpers import compound
 
 NODES = [
     core.parse_program('a=(1 [k]=v); echo "héllo $x" | wc'),
     core.parse_word('~bob/"$x"')[0],
     core.parse_parameter("x[1]"),
+    compound("[[ -n x ]]", core.CompoundCommand.ExtendedTest),
+    core.BraceExpressionMember.NumberSequence(1, 3, 1, 2),
     core.SourceSpan(core.SourcePosition(0, 1, 1), core.SourcePosition(1, 1, 2)),
     core.SeparatorOperator.Async,
 ]

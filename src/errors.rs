@@ -25,7 +25,7 @@ pub fn parse_error(cx: &Conversion<'_, '_>, error: &brush_parser::ParseError) ->
     let position = match error {
         brush_parser::ParseError::ParsingNear(position) => Some(position),
         brush_parser::ParseError::Tokenizing { position, .. } => position.as_ref(),
-        brush_parser::ParseError::ParsingAtEndOfInput => None,
+        _ => None,
     };
     let position = position
         .map(|position| Py::<SourcePosition>::from_rust(cx, position))
@@ -39,22 +39,22 @@ pub fn parse_error(cx: &Conversion<'_, '_>, error: &brush_parser::ParseError) ->
 }
 
 /// The message appends the PEG diagnostic that upstream keeps out of its
-/// `Display` text.
+/// `Display` text, when the variant carries one.
 pub fn word_parse_error(
     py: Python<'_>,
     input: &str,
     error: &brush_parser::WordParseError,
 ) -> PyErr {
     use brush_parser::WordParseError as Upstream;
-    let location = match error {
+    let message = match error {
         Upstream::ArithmeticExpression(location)
         | Upstream::Pattern(location)
         | Upstream::Prompt(location)
         | Upstream::Parameter(_, location)
         | Upstream::BraceExpansion(_, location)
-        | Upstream::Word(_, location) => location,
+        | Upstream::Word(_, location) => format!("{error}: {location}"),
+        _ => error.to_string(),
     };
-    let message = format!("{error}: {location}");
     with_attribute(py, WordParseError::new_err(message), "input", Ok(input))
 }
 

@@ -1,3 +1,5 @@
+import pytest
+
 from brush_parser import _core as core
 from tests._helpers import narrow
 
@@ -21,9 +23,18 @@ def test_nested_expressions_and_sequences():
             )
         ),
         Text("f"),
-        Expr((core.BraceExpressionMember.NumberSequence(1, 5, 2),)),
+        Expr((core.BraceExpressionMember.NumberSequence(1, 5, 2, None),)),
         Expr((core.BraceExpressionMember.CharSequence("a", "c", 1),)),
     )
+
+
+@pytest.mark.parametrize(
+    ("text", "start", "zero_padded_width"),
+    [("{01..3}", 1, 2), ("{-01..3}", -1, 3), ("{1..3}", 1, None)],
+)
+def test_number_sequence_zero_padded_width(text, start, zero_padded_width):
+    sequence = core.BraceExpressionMember.NumberSequence(start, 3, 1, zero_padded_width)
+    assert core.parse_brace_expansions(text) == (Expr((sequence,)),)
 
 
 def test_word_without_braces_is_a_single_text():

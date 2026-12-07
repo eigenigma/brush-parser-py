@@ -32,13 +32,31 @@ def test_tokenizer_error_carries_its_position_and_message():
     assert caught.value.position == core.SourcePosition(7, 1, 8)
 
 
+def test_missing_here_document_tag_carries_its_position_and_message():
+    with pytest.raises(core.ParseError) as caught:
+        core.parse_program("cat << ")
+    assert str(caught.value).startswith("missing here-document tag at end of input")
+    assert caught.value.position == core.SourcePosition(7, 1, 8)
+
+
+def test_tokenizer_limits_nested_expansions():
+    def nested(depth: int) -> str:
+        return "echo " + "$(" * depth + "x" + ")" * depth
+
+    core.parse_program(nested(32))
+    with pytest.raises(core.ParseError) as caught:
+        core.parse_program(nested(33))
+    assert str(caught.value).startswith("expansions nested too deeply (limit: 32)")
+    assert caught.value.position == core.SourcePosition(71, 1, 72)
+
+
 @pytest.mark.parametrize(
     ("text", "message"),
     [
         ("echo 'x", "unterminated single quote at 1,6"),
         ('echo "x', "unterminated double quote at 1,6"),
         ("echo `x", "unterminated backquote near 1,6"),
-        ("cat <<EOF\nx\n", "unterminated here document sequence; tag(s) [EOF]"),
+        ("cat <<EOF\nx\n", "unterminated here document; tag(s) `EOF` declared at 1,10"),
     ],
 )
 def test_tokenizer_messages_are_upstream_display_text(text, message):

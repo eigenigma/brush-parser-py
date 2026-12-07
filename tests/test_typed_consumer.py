@@ -8,12 +8,12 @@ def command_kind(command: bp.Command) -> str:
         case bp.Command.Simple(command=simple):
             name = simple.word_or_name
             return "simple:" + (name.value if name is not None else "")
+        case bp.Command.Compound(command=bp.CompoundCommand.ExtendedTest(command=test)):
+            return "test:" + type(test.expr).__name__
         case bp.Command.Compound(command=compound, redirects=redirects):
             return "compound:" + compound_kind(compound) + str(redirects is not None)
         case bp.Command.Function(definition=definition):
             return "function:" + definition.fname.value
-        case bp.Command.ExtendedTest(command=test):
-            return "test:" + type(test.expr).__name__
     return "unreachable"
 
 

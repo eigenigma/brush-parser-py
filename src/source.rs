@@ -3,7 +3,8 @@ use pyo3::prelude::*;
 use crate::value::{from_rust_struct, node_struct};
 
 node_struct! {
-    /// `index` is a 0-based char index; `line` and `column` are 1-based.
+    /// `index` is a 0-based char index, converted from the byte offset
+    /// upstream reports; `line` and `column` are 1-based.
     SourcePosition { index: usize, line: usize, column: usize }
 }
 
@@ -12,8 +13,8 @@ node_struct! {
     SourceSpan { start: Py<SourcePosition>, end: Py<SourcePosition> }
 }
 
-from_rust_struct!(brush_parser::SourcePosition => SourcePosition, value {
-    index: value.index,
+from_rust_struct!(brush_parser::SourcePosition => SourcePosition, |cx, value| {
+    index: cx.char_index(value.byte_offset)?,
     line: value.line,
     column: value.column,
 });

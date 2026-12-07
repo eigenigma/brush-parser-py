@@ -8,6 +8,7 @@ from ._ast_clauses import (
     WhileOrUntilClauseCommand,
 )
 from ._ast_commands import Command, UnexpandedArithmeticExpr, Word
+from ._ast_extended_test import ExtendedTestExprCommand
 from ._ast_lists import CompoundList
 from ._ast_redirects import RedirectList
 from ._source import SourceSpan
@@ -84,6 +85,13 @@ class CompoundCommand:
         def __new__(cls, command: CoprocessCommand) -> Self: ...
         @property
         def command(self) -> CoprocessCommand: ...
+
+    @final
+    class ExtendedTest(CompoundCommand):
+        __match_args__ = ("command",)
+        def __new__(cls, command: ExtendedTestExprCommand) -> Self: ...
+        @property
+        def command(self) -> ExtendedTestExprCommand: ...
 
 @final
 class ArithmeticCommand:

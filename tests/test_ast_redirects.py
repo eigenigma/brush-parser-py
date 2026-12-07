@@ -84,7 +84,7 @@ def test_quoted_here_document_delimiter_disables_expansion():
     assert parsed.document.doc.value == "$x\n"
 
 
-def test_here_document_body_span_is_upstream_char_indexed():
+def test_here_document_body_span_runs_through_the_delimiter_line():
     parsed = here_document("cat <<EOF\nx\nEOF\n")
     assert parsed.document.doc.loc == core.SourceSpan(
         core.SourcePosition(10, 2, 1), core.SourcePosition(16, 4, 1)
