@@ -82,10 +82,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-24.04, macos-latest]
+        runner: [ubuntu-26.04, macos-latest]
         python-version: ["3.12", "3.13", "3.14"]
         include:
-          - runner: ubuntu-24.04
+          - runner: ubuntu-26.04
             wheels: wheels-linux-x86_64
           - runner: macos-latest
             wheels: wheels-macos-aarch64
