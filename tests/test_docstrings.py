@@ -6,7 +6,7 @@ import inspect
 from brush_parser import _core as core
 from tests._helpers import INSTALLED_STUB_DIR, installed_stubs, variant_classes
 
-PENDING_ROOT: frozenset[str] = frozenset({"_core"})
+PENDING_ROOT: frozenset[str] = frozenset()
 PENDING_AST_A: frozenset[str] = frozenset(
     {
         "AndOrList",

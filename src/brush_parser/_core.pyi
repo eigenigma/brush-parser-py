@@ -1,3 +1,14 @@
+"""The compiled half of `brush_parser`, which re-exports every public name.
+
+`parse_program` parses a whole program; `parse_word`, `parse_heredoc`,
+`parse_parameter` and `parse_brace_expansions` parse the text of one word
+or here-document body. They return frozen, unhashable nodes that compare
+structurally with `==`, survive `copy` and `pickle`, and support `match`.
+An enum whose variants carry fields is a base class with one nested final
+subclass per variant; a unit-only enum's members are class attributes.
+Positions count chars, not bytes.
+"""
+
 from typing import Final
 
 from ._ast_clauses import (
@@ -151,10 +162,20 @@ def parse_program(
     tilde_expansion_at_word_start: bool = True,
     tilde_expansion_after_colon: bool = False,
 ) -> Program:
-    """Raises `ParseError`.
+    """Parse a whole program.
 
-    The keyword options mirror upstream `ParserOptions` and its defaults,
-    as they do on every entry point here.
+    Returns a `Program`. Every `SourceSpan` in it holds char indices into
+    `text`. Each `Word.value` is unparsed text: a here-document body is
+    literal when `IoHereDocument.requires_expansion` is false, and text for
+    `parse_heredoc` when it is true; any other word is text for `parse_word`.
+
+    `enable_extended_globbing` reads extglob patterns such as `@(a|b)`.
+    `sh_mode` turns off bash extensions, such as `[[ ... ]]`, compound array
+    assignments like `a=(1 2)`, process substitution and the `<<<`, `&>` and
+    `|&` operators. `posix_mode`, `tilde_expansion_at_word_start` and
+    `tilde_expansion_after_colon` have no effect here.
+
+    Raises `ParseError`.
     """
 
 def parse_word(
@@ -166,7 +187,18 @@ def parse_word(
     tilde_expansion_at_word_start: bool = True,
     tilde_expansion_after_colon: bool = False,
 ) -> tuple[WordPieceWithSource, ...]:
-    """Piece offsets are char indices into `word`.
+    """Parse a word into its pieces.
+
+    Returns a tuple of `WordPieceWithSource`, whose `start` and `end` are char
+    indices into `word`. An empty `word` gives an empty tuple.
+
+    `sh_mode` turns off bash parameter expansions, such as `${!x}`, `${x[1]}`
+    and `${x/a/b}`, which then parse as text. `tilde_expansion_at_word_start`
+    and `tilde_expansion_after_colon` parse a `~` at the start of `word` or
+    after a `:` as a tilde expansion. `enable_extended_globbing` decides
+    whether `@(...)` and its like inside a command substitution are patterns,
+    which can move where the substitution ends: `$(echo @(#))` parses only
+    with it on. `posix_mode` has no effect here.
 
     Raises `WordParseError` with `input` set to `word`. Upstream caches the
     last 64 results globally.
@@ -181,7 +213,16 @@ def parse_heredoc(
     tilde_expansion_at_word_start: bool = True,
     tilde_expansion_after_colon: bool = False,
 ) -> tuple[WordPieceWithSource, ...]:
-    """Quotes in `word` are literal characters.
+    """Parse a here-document body into its pieces.
+
+    Returns a tuple of `WordPieceWithSource`, whose `start` and `end` are char
+    indices into `word`. Quotes and `~` in `word` are text.
+
+    `sh_mode` turns off bash parameter expansions, such as `${!x}`, `${x[1]}`
+    and `${x/a/b}`, which then parse as text. `enable_extended_globbing`
+    decides whether `@(...)` and its like inside a command substitution are
+    patterns, which can move where the substitution ends: `$(echo @(#))`
+    parses only with it on. The other options have no effect here.
 
     Raises `WordParseError` with `input` set to `word`.
     """
@@ -195,7 +236,16 @@ def parse_parameter(
     tilde_expansion_at_word_start: bool = True,
     tilde_expansion_after_colon: bool = False,
 ) -> Parameter:
-    """`word` is the text inside a `${...}` reference.
+    """Parse the parameter a `${...}` expansion names.
+
+    Returns a `Parameter`. `word` is the parameter alone, such as `x`, `x[1]`,
+    `@` or `3`, without the `$`, the braces or any operator.
+
+    `sh_mode` turns off array parameters such as `x[1]` and `x[@]`.
+    `enable_extended_globbing` decides whether `@(...)` and its like inside a
+    command substitution are patterns, which can move where the substitution
+    ends: `x[$(echo @(#))]` parses only with it on. The other options have no
+    effect here.
 
     Raises `WordParseError` with `input` set to `word`.
     """
@@ -209,7 +259,20 @@ def parse_brace_expansions(
     tilde_expansion_at_word_start: bool = True,
     tilde_expansion_after_colon: bool = False,
 ) -> tuple[BraceExpressionOrText, ...] | None:
-    """`None` when the word holds no expansion.
+    """Split a word into brace expressions and the text around them.
 
-    Raises `WordParseError` with `input` set to `word`.
+    Returns a tuple of `BraceExpressionOrText`; a word without a brace
+    expression is a single `Text`. Returns `None` when no piece parses at the
+    start of `word`, as for an empty `word`, `'x` or `$(x`.
+
+    `sh_mode` turns off bash parameter expansions, so their braces can split:
+    `${x,,}` gives `$` and a brace expression. `enable_extended_globbing`
+    decides whether `@(...)` and its like inside a command substitution are
+    patterns, which can move where the substitution ends: `$(echo @(#))`
+    parses only with it on. `posix_mode`, `tilde_expansion_at_word_start` and
+    `tilde_expansion_after_colon` have no effect here.
+
+    Raises `WordParseError` with `input` set to `word`, including when pieces
+    parse but do not reach the end, as in `a'` or `$"` (where `$` alone is
+    text).
     """

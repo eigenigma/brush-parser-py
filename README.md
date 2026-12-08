@@ -2,7 +2,7 @@
 
 Python binding for [brush-parser](https://crates.io/crates/brush-parser), the
 POSIX/bash parser behind the `brush` shell. The binding mirrors the crate's
-AST one type per class and adds nothing of its own.
+AST one type per class.
 
 Import name: `brush_parser`. Wrapped crate version:
 `brush_parser.BRUSH_PARSER_VERSION`.
@@ -32,13 +32,15 @@ match program.complete_commands[0].items[0].list.first.seq[0]:
   tuple of `WordPieceWithSource`.
 - `parse_parameter(word, **options)` returns a `Parameter`.
 - `parse_brace_expansions(word, **options)` returns a tuple of
-  `BraceExpressionOrText`, or `None` when there is nothing to expand.
+  `BraceExpressionOrText`, or `None` when no piece parses at the start of the
+  word; a failure after a parsed piece raises.
 
 `options` are the upstream `ParserOptions` booleans as keyword-only arguments
 with upstream defaults; the type stubs list them.
 
-Every class is frozen, compares structurally with `==`, and is unhashable.
-Enum variants are nested classes usable in `match`.
+Every node is frozen, compares structurally with `==`, and is unhashable.
+Variants of an enum with fields are nested classes usable in `match`; members
+of a unit-only enum are class attributes.
 
 Positions are in characters, not bytes: the binding converts upstream's UTF-8
 byte offsets. `SourceSpan` on AST nodes indexes the text given to

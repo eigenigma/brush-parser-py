@@ -6,6 +6,7 @@ from pathlib import Path
 from brush_parser import _core as core
 
 INSTALLED_STUB_DIR = Path(core.__file__).parent
+E_ACUTE = "\u00e9"
 
 
 def installed_stubs() -> dict[str, str]:
@@ -25,6 +26,13 @@ def span(start: int, end: int) -> core.SourceSpan:
 def word(value: str, start: int) -> core.Word:
     """Word `value` located at char index `start` on line 1."""
     return core.Word(value, span(start, start + len(value)))
+
+
+def prefixed(*items: core.CommandPrefixOrSuffixItem) -> core.Command:
+    """`Command.Simple` with only the given prefix items."""
+    return core.Command.Simple(
+        core.SimpleCommand(core.CommandPrefix(items), None, None)
+    )
 
 
 def simple(name: core.Word, *args: core.CommandPrefixOrSuffixItem) -> core.Command:
@@ -95,6 +103,18 @@ def piece(text: str, **options: bool) -> core.WordPieceWithSource:
     pieces = core.parse_word(text, **options)
     assert len(pieces) == 1
     return pieces[0]
+
+
+def text_piece(text: str, start: int) -> core.WordPieceWithSource:
+    """`Text` piece `text` at char index `start` of the parsed word."""
+    return core.WordPieceWithSource(core.WordPiece.Text(text), start, start + len(text))
+
+
+def named(name: str) -> core.WordPiece:
+    """The piece for `$name` or `${name}`."""
+    return core.WordPiece.ParameterExpansion(
+        core.ParameterExpr.Parameter(core.Parameter.Named(name), indirect=False)
+    )
 
 
 def expansion(text: str) -> core.ParameterExpr:
