@@ -10,9 +10,11 @@ from ._source import SourceSpan
 
 @disjoint_base
 class Command(_Node):
+    """One command of a pipeline."""
+
     @final
     class Simple(Command):
-        """An external program, builtin, function or similar."""
+        """A command name with its arguments, or assignments and redirections alone."""
 
         __match_args__ = ("command",)
         def __new__(cls, command: SimpleCommand) -> Self: ...
@@ -21,6 +23,12 @@ class Command(_Node):
 
     @final
     class Compound(Command):
+        """A compound command and the redirections that follow it.
+
+        `redirects` is `None` when there are none; a following `|&` adds
+        an unlocated `2>&1`.
+        """
+
         __match_args__ = ("command", "redirects")
         def __new__(
             cls, command: CompoundCommand, redirects: RedirectList | None
@@ -32,6 +40,8 @@ class Command(_Node):
 
     @final
     class Function(Command):
+        """A function definition."""
+
         __match_args__ = ("definition",)
         def __new__(cls, definition: FunctionDefinition) -> Self: ...
         @property
@@ -39,6 +49,12 @@ class Command(_Node):
 
 @final
 class SimpleCommand(_Node):
+    """Prefix items, a command name and suffix items.
+
+    `word_or_name` is `None` for a command made only of assignments and
+    redirections; `prefix` and `suffix` are `None` when empty.
+    """
+
     __match_args__ = ("prefix", "word_or_name", "suffix")
     def __new__(
         cls,
@@ -64,7 +80,11 @@ class CommandPrefix(_Node):
 
 @final
 class CommandSuffix(_Node):
-    """Items after the command name: arguments, declarations and redirections."""
+    """Items after the command name.
+
+    Words, assignment words, redirections and process substitutions. A
+    command with no name has a suffix only for the `2>&1` that `|&` adds.
+    """
 
     __match_args__ = ("items",)
     def __new__(cls, items: tuple[CommandPrefixOrSuffixItem, ...]) -> Self: ...
@@ -73,13 +93,22 @@ class CommandSuffix(_Node):
 
 @final
 class ProcessSubstitutionKind(_Node):
+    """The direction of a process substitution.
+
+    `Read` is `<(...)`; `Write` is `>(...)`.
+    """
+
     Read: ClassVar[ProcessSubstitutionKind]
     Write: ClassVar[ProcessSubstitutionKind]
 
 @disjoint_base
 class CommandPrefixOrSuffixItem(_Node):
+    """One item of a `CommandPrefix` or a `CommandSuffix`."""
+
     @final
     class IoRedirect(CommandPrefixOrSuffixItem):
+        """A redirection."""
+
         __match_args__ = ("redirect",)
         def __new__(cls, redirect: IoRedirect) -> Self: ...
         @property
@@ -87,6 +116,8 @@ class CommandPrefixOrSuffixItem(_Node):
 
     @final
     class Word(CommandPrefixOrSuffixItem):
+        """A word that is not an assignment."""
+
         __match_args__ = ("word",)
         def __new__(cls, word: Word) -> Self: ...
         @property
@@ -94,7 +125,13 @@ class CommandPrefixOrSuffixItem(_Node):
 
     @final
     class AssignmentWord(CommandPrefixOrSuffixItem):
-        """An assignment paired with the source word it parses from."""
+        """An assignment and the word it is parsed from.
+
+        `word.loc` covers the assignment in the source. For an array
+        assignment `word.value` is rebuilt from the parsed elements joined
+        with single spaces: newlines and blanks between elements are gone,
+        text inside an element is kept.
+        """
 
         __match_args__ = ("assignment", "word")
         def __new__(cls, assignment: Assignment, word: Word) -> Self: ...
@@ -105,6 +142,11 @@ class CommandPrefixOrSuffixItem(_Node):
 
     @final
     class ProcessSubstitution(CommandPrefixOrSuffixItem):
+        """`<(...)` or `>(...)`.
+
+        `command.loc` starts at the `(`, not at the `<` or `>`.
+        """
+
         __match_args__ = ("kind", "command")
         def __new__(
             cls, kind: ProcessSubstitutionKind, command: SubshellCommand
@@ -116,6 +158,11 @@ class CommandPrefixOrSuffixItem(_Node):
 
 @final
 class Assignment(_Node):
+    """`name=value` or `name+=value`.
+
+    `append` is true for `+=`. `loc` covers the whole assignment.
+    """
+
     __match_args__ = ("name", "value", "append", "loc")
     def __new__(
         cls, name: AssignmentName, value: AssignmentValue, append: bool, loc: SourceSpan
@@ -131,8 +178,12 @@ class Assignment(_Node):
 
 @disjoint_base
 class AssignmentName(_Node):
+    """The target of an assignment."""
+
     @final
     class VariableName(AssignmentName):
+        """A variable name."""
+
         __match_args__ = ("name",)
         def __new__(cls, name: str) -> Self: ...
         @property
@@ -140,7 +191,10 @@ class AssignmentName(_Node):
 
     @final
     class ArrayElementName(AssignmentName):
-        """`index` is the unexpanded index expression."""
+        """`name[index]`.
+
+        `index` is the unexpanded index text, quotes included.
+        """
 
         __match_args__ = ("name", "index")
         def __new__(cls, name: str, index: str) -> Self: ...
@@ -151,8 +205,12 @@ class AssignmentName(_Node):
 
 @disjoint_base
 class AssignmentValue(_Node):
+    """The value of an assignment; every word in it has `loc` set to `None`."""
+
     @final
     class Scalar(AssignmentValue):
+        """A single word, empty for `name=`."""
+
         __match_args__ = ("word",)
         def __new__(cls, word: Word) -> Self: ...
         @property
@@ -160,7 +218,9 @@ class AssignmentValue(_Node):
 
     @final
     class Array(AssignmentValue):
-        """`elements` holds `(key, word)` pairs.
+        """A parenthesised array, `name=(...)`.
+
+        `elements` holds `(key, word)` pairs.
 
         `key` is `None` for positional elements.
         """

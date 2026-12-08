@@ -7,30 +7,7 @@ from brush_parser import _core as core
 from tests._helpers import INSTALLED_STUB_DIR, installed_stubs, variant_classes
 
 PENDING_ROOT: frozenset[str] = frozenset()
-PENDING_AST_A: frozenset[str] = frozenset(
-    {
-        "AndOrList",
-        "Assignment",
-        "AssignmentName",
-        "AssignmentName.VariableName",
-        "AssignmentValue",
-        "AssignmentValue.Scalar",
-        "Command",
-        "Command.Compound",
-        "Command.Function",
-        "CommandPrefixOrSuffixItem",
-        "CommandPrefixOrSuffixItem.IoRedirect",
-        "CommandPrefixOrSuffixItem.ProcessSubstitution",
-        "CommandPrefixOrSuffixItem.Word",
-        "CompoundList",
-        "CompoundListItem",
-        "PipelineTimed",
-        "ProcessSubstitutionKind",
-        "Program",
-        "SeparatorOperator",
-        "SimpleCommand",
-    }
-)
+PENDING_AST_A: frozenset[str] = frozenset()
 PENDING_AST_B: frozenset[str] = frozenset()
 PENDING_WORD: frozenset[str] = frozenset(
     {
