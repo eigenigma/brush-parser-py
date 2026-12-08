@@ -1,15 +1,10 @@
-"""The installed stubs mirror the compiled module's docstrings."""
+"""Every public object has a docstring, and the installed stubs mirror it."""
 
 import ast
 import inspect
 
 from brush_parser import _core as core
 from tests._helpers import INSTALLED_STUB_DIR, installed_stubs, variant_classes
-
-PENDING_ROOT: frozenset[str] = frozenset()
-PENDING_AST_A: frozenset[str] = frozenset()
-PENDING_AST_B: frozenset[str] = frozenset()
-PENDING_WORD: frozenset[str] = frozenset()
 
 
 def cleaned(doc: str | None) -> str | None:
@@ -56,6 +51,6 @@ def test_runtime_docstrings_match_installed_stubs():
         assert stubs[name] == doc, name
 
 
-def test_missing_docstrings_are_tracked_exactly():
+def test_every_public_object_has_a_docstring():
     missing = {name for name, doc in runtime_docstrings().items() if doc is None}
-    assert missing == PENDING_ROOT | PENDING_AST_A | PENDING_AST_B | PENDING_WORD
+    assert not missing, sorted(missing)
