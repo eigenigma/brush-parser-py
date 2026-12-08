@@ -27,6 +27,10 @@ impl<'py, 'text> Conversion<'py, 'text> {
         self.py
     }
 
+    pub fn text(&self) -> &'text str {
+        self.text
+    }
+
     /// Char index of the char starting at `byte_offset`; the end of the text
     /// maps to the char count. An offset beyond the text or inside a
     /// multi-byte char raises `RuntimeError`.

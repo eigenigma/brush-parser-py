@@ -51,8 +51,3 @@ from_rust_enum!(upstream::BraceExpressionMember => BraceExpressionMember {
     CharSequence { start, end, increment },
     Child(items),
 });
-
-pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
-    module.add_class::<BraceExpressionOrText>()?;
-    module.add_class::<BraceExpressionMember>()
-}

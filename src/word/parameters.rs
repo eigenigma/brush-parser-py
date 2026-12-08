@@ -130,11 +130,3 @@ from_rust_enum!(upstream::ParameterTransformOp => ParameterTransformOp {
     ToLowerCase,
     ToUpperCase,
 });
-
-pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
-    module.add_class::<ParameterTestType>()?;
-    module.add_class::<Parameter>()?;
-    module.add_class::<SpecialParameter>()?;
-    module.add_class::<SubstringMatchKind>()?;
-    module.add_class::<ParameterTransformOp>()
-}

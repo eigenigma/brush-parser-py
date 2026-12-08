@@ -114,9 +114,3 @@ from_rust_enum!(upstream::TildeExpr => TildeExpr {
     NthDirFromTopOfDirStack { n, plus_used },
     NthDirFromBottomOfDirStack { n },
 });
-
-pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
-    module.add_class::<WordPieceWithSource>()?;
-    module.add_class::<WordPiece>()?;
-    module.add_class::<TildeExpr>()
-}

@@ -91,15 +91,4 @@ from_rust_struct!(upstream::IfClauseCommand => IfClauseCommand { condition, then
 
 from_rust_struct!(upstream::ElseClause => ElseClause { condition, body });
 
-from_rust_struct!(upstream::WhileOrUntilClauseCommand => WhileOrUntilClauseCommand, |cx, upstream::WhileOrUntilClauseCommand(condition, body, loc)| { condition: condition, body: body, loc: loc });
-
-pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
-    module.add_class::<ForClauseCommand>()?;
-    module.add_class::<ArithmeticForClauseCommand>()?;
-    module.add_class::<CaseClauseCommand>()?;
-    module.add_class::<CaseItem>()?;
-    module.add_class::<CaseItemPostAction>()?;
-    module.add_class::<IfClauseCommand>()?;
-    module.add_class::<ElseClause>()?;
-    module.add_class::<WhileOrUntilClauseCommand>()
-}
+from_rust_struct!(upstream::WhileOrUntilClauseCommand => WhileOrUntilClauseCommand(condition, body, loc));

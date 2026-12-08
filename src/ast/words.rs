@@ -18,8 +18,3 @@ node_struct! {
 from_rust_struct!(upstream::Word => Word { value, loc });
 
 from_rust_struct!(upstream::UnexpandedArithmeticExpr => UnexpandedArithmeticExpr { value });
-
-pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
-    module.add_class::<Word>()?;
-    module.add_class::<UnexpandedArithmeticExpr>()
-}

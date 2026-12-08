@@ -147,10 +147,3 @@ from_rust_enum!(upstream::ExtendedTestExpr => ExtendedTestExpr {
     UnaryTest(predicate, operand),
     BinaryTest(predicate, left, right),
 });
-
-pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
-    module.add_class::<ExtendedTestExprCommand>()?;
-    module.add_class::<ExtendedTestExpr>()?;
-    module.add_class::<UnaryPredicate>()?;
-    module.add_class::<BinaryPredicate>()
-}

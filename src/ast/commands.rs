@@ -116,9 +116,9 @@ from_rust_enum!(upstream::Command => Command {
 
 from_rust_struct!(upstream::SimpleCommand => SimpleCommand { prefix, word_or_name, suffix });
 
-from_rust_struct!(upstream::CommandPrefix => CommandPrefix, |cx, upstream::CommandPrefix(items)| { items: items });
+from_rust_struct!(upstream::CommandPrefix => CommandPrefix(items));
 
-from_rust_struct!(upstream::CommandSuffix => CommandSuffix, |cx, upstream::CommandSuffix(items)| { items: items });
+from_rust_struct!(upstream::CommandSuffix => CommandSuffix(items));
 
 from_rust_enum!(upstream::CommandPrefixOrSuffixItem => CommandPrefixOrSuffixItem {
     IoRedirect(redirect),
@@ -138,15 +138,3 @@ from_rust_enum!(upstream::AssignmentValue => AssignmentValue {
     Scalar(word),
     Array(elements),
 });
-
-pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
-    module.add_class::<Command>()?;
-    module.add_class::<SimpleCommand>()?;
-    module.add_class::<CommandPrefix>()?;
-    module.add_class::<CommandSuffix>()?;
-    module.add_class::<ProcessSubstitutionKind>()?;
-    module.add_class::<CommandPrefixOrSuffixItem>()?;
-    module.add_class::<Assignment>()?;
-    module.add_class::<AssignmentName>()?;
-    module.add_class::<AssignmentValue>()
-}

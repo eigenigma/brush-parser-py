@@ -66,9 +66,9 @@ node_struct! {
 
 from_rust_struct!(upstream::Program => Program { complete_commands });
 
-from_rust_struct!(upstream::CompoundList => CompoundList, |cx, upstream::CompoundList(items)| { items: items });
+from_rust_struct!(upstream::CompoundList => CompoundList(items));
 
-from_rust_struct!(upstream::CompoundListItem => CompoundListItem, |cx, upstream::CompoundListItem(list, separator)| { list: list, separator: separator });
+from_rust_struct!(upstream::CompoundListItem => CompoundListItem(list, separator));
 
 from_rust_struct!(upstream::AndOrList => AndOrList { first, additional });
 
@@ -83,14 +83,3 @@ from_rust_enum!(upstream::PipelineTimed => PipelineTimed {
 });
 
 from_rust_struct!(upstream::Pipeline => Pipeline { timed, bang, seq });
-
-pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
-    module.add_class::<Program>()?;
-    module.add_class::<CompoundList>()?;
-    module.add_class::<CompoundListItem>()?;
-    module.add_class::<SeparatorOperator>()?;
-    module.add_class::<AndOrList>()?;
-    module.add_class::<AndOr>()?;
-    module.add_class::<PipelineTimed>()?;
-    module.add_class::<Pipeline>()
-}

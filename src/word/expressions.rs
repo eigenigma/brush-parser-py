@@ -158,7 +158,3 @@ from_rust_enum!(upstream::ParameterExpr => ParameterExpr {
     VariableNames { prefix, concatenate },
     MemberKeys { variable_name, concatenate },
 });
-
-pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
-    module.add_class::<ParameterExpr>()
-}

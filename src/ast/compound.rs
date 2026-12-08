@@ -122,15 +122,4 @@ from_rust_struct!(upstream::CoprocessCommand => CoprocessCommand { name, body, l
 
 from_rust_struct!(upstream::FunctionDefinition => FunctionDefinition { fname, body });
 
-from_rust_struct!(upstream::FunctionBody => FunctionBody, |cx, upstream::FunctionBody(command, redirects)| { command: command, redirects: redirects });
-
-pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
-    module.add_class::<CompoundCommand>()?;
-    module.add_class::<ArithmeticCommand>()?;
-    module.add_class::<SubshellCommand>()?;
-    module.add_class::<BraceGroupCommand>()?;
-    module.add_class::<DoGroupCommand>()?;
-    module.add_class::<CoprocessCommand>()?;
-    module.add_class::<FunctionDefinition>()?;
-    module.add_class::<FunctionBody>()
-}
+from_rust_struct!(upstream::FunctionBody => FunctionBody(command, redirects));

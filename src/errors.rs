@@ -41,11 +41,7 @@ pub fn parse_error(cx: &Conversion<'_, '_>, error: &brush_parser::ParseError) ->
 
 /// The message appends the PEG diagnostic that upstream keeps out of its
 /// `Display` text, when the variant carries one.
-pub fn word_parse_error(
-    py: Python<'_>,
-    input: &str,
-    error: &brush_parser::WordParseError,
-) -> PyErr {
+pub fn word_parse_error(cx: &Conversion<'_, '_>, error: &brush_parser::WordParseError) -> PyErr {
     use brush_parser::WordParseError as Upstream;
     let message = match error {
         Upstream::ArithmeticExpression(location)
@@ -56,7 +52,12 @@ pub fn word_parse_error(
         | Upstream::Word(_, location) => format!("{error}: {location}"),
         _ => error.to_string(),
     };
-    with_attribute(py, WordParseError::new_err(message), "input", Ok(input))
+    with_attribute(
+        cx.py(),
+        WordParseError::new_err(message),
+        "input",
+        Ok(cx.text()),
+    )
 }
 
 fn with_attribute<'py, T: IntoPyObject<'py>>(
@@ -69,9 +70,4 @@ fn with_attribute<'py, T: IntoPyObject<'py>>(
         Ok(()) => exception,
         Err(failure) => failure,
     }
-}
-
-pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
-    module.add("ParseError", module.py().get_type::<ParseError>())?;
-    module.add("WordParseError", module.py().get_type::<WordParseError>())
 }

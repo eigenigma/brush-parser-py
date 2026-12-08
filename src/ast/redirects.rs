@@ -92,7 +92,7 @@ node_struct! {
     }
 }
 
-from_rust_struct!(upstream::RedirectList => RedirectList, |cx, upstream::RedirectList(items)| { items: items });
+from_rust_struct!(upstream::RedirectList => RedirectList(items));
 
 from_rust_enum!(upstream::IoRedirect => IoRedirect {
     File(fd, kind, target),
@@ -109,11 +109,3 @@ from_rust_enum!(upstream::IoFileRedirectTarget => IoFileRedirectTarget {
 });
 
 from_rust_struct!(upstream::IoHereDocument => IoHereDocument { remove_tabs, requires_expansion, here_end, doc });
-
-pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
-    module.add_class::<RedirectList>()?;
-    module.add_class::<IoRedirect>()?;
-    module.add_class::<IoFileRedirectKind>()?;
-    module.add_class::<IoFileRedirectTarget>()?;
-    module.add_class::<IoHereDocument>()
-}

@@ -22,8 +22,3 @@ from_rust_struct!(brush_parser::SourcePosition => SourcePosition, |cx, brush_par
 });
 
 from_rust_struct!(brush_parser::SourceSpan => SourceSpan { start, end });
-
-pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
-    module.add_class::<SourcePosition>()?;
-    module.add_class::<SourceSpan>()
-}
