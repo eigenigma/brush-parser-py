@@ -5,46 +5,58 @@ use crate::convert::from_rust_enum;
 use crate::node::{node_enum, unit_enum};
 
 unit_enum! {
+    /// Whether a default, error or alternative form also tests for null.
+    ///
+    /// - `UnsetOrNull`: the colon forms `${x:-d}`, `${x:=d}`, `${x:?m}` and
+    ///   `${x:+a}`.
+    /// - `Unset`: `${x-d}`, `${x=d}`, `${x?m}` and `${x+a}`.
     upstream::ParameterTestType => ParameterTestType {
-        /// The `${x:-...}` forms: unset or null.
         UnsetOrNull,
-        /// The `${x-...}` forms: unset only.
         Unset,
     }
 }
 
 node_enum! {
+    /// The parameter a `$x` or `${...}` form names.
     Parameter {
-        /// `$N`, with `index` holding N and `$0` counting as 0.
+        /// `$N` or `${N}`, N >= 1; `$0` is `SpecialParameter.ShellName`.
+        ///
+        /// Unbraced, N is one digit (`$10` is `$1` followed by text `0`).
         Positional {
             index: u32
         },
+        /// A special parameter; see `SpecialParameter`.
         Special {
             parameter: Py<SpecialParameter>
         },
+        /// `$name` or `${name}`.
         Named {
             name: String
         },
-        /// `name[index]`.
+        /// `${name[index]}`, `index` holding the unexpanded subscript text.
+        ///
+        /// With `sh_mode` true the parser never produces it: the `${...}`
+        /// parses as text pieces, with any expansion inside it still parsed.
         NamedWithIndex {
             name: String,
-            /// Unexpanded subscript text.
             index: String
         },
-        /// `name[@]` or `name[*]`.
+        /// `${name[@]}` or `${name[*]}`, `concatenate` true for `*`.
+        ///
+        /// With `sh_mode` true the parser never produces it: the `${...}`
+        /// parses as text pieces, with any expansion inside it still parsed.
         NamedWithAllIndices {
             name: String,
-            /// True for `*`, false for `@`.
             concatenate: bool
         },
     }
 }
 
 node_enum! {
+    /// A shell-maintained parameter.
     SpecialParameter {
-        /// `$@` or `$*`.
+        /// `$@` or `$*`, `concatenate` true for `*`.
         AllPositionalParameters {
-            /// True for `*`, false for `@`.
             concatenate: bool
         },
         /// `$#`.
@@ -63,14 +75,16 @@ node_enum! {
 }
 
 unit_enum! {
+    /// Which matches a `ReplaceSubstring` form replaces.
+    ///
+    /// - `Prefix`: `${x/#p/r}`.
+    /// - `Suffix`: `${x/%p/r}`.
+    /// - `FirstOccurrence`: `${x/p/r}`.
+    /// - `Anywhere`: `${x//p/r}`.
     upstream::SubstringMatchKind => SubstringMatchKind {
-        /// `${x/#pat/rep}`
         Prefix,
-        /// `${x/%pat/rep}`
         Suffix,
-        /// `${x/pat/rep}`
         FirstOccurrence,
-        /// `${x//pat/rep}`
         Anywhere,
     }
 }
@@ -82,7 +96,7 @@ node_enum! {
         CapitalizeInitial {},
         /// `@E`.
         ExpandEscapeSequences {},
-        /// `@Q` on arrays / `@K`; `separate_words` is true for `@k`.
+        /// `@K`, or `@k` with `separate_words` true.
         PossiblyQuoteWithArraysExpanded {
             separate_words: bool
         },

@@ -6,14 +6,25 @@ from ._node import _Node
 
 @final
 class ParameterTestType(_Node):
+    """Whether a default, error or alternative form also tests for null.
+
+    - `UnsetOrNull`: the colon forms `${x:-d}`, `${x:=d}`, `${x:?m}` and
+      `${x:+a}`.
+    - `Unset`: `${x-d}`, `${x=d}`, `${x?m}` and `${x+a}`.
+    """
+
     UnsetOrNull: ClassVar[ParameterTestType]
     Unset: ClassVar[ParameterTestType]
 
 @disjoint_base
 class Parameter(_Node):
+    """The parameter a `$x` or `${...}` form names."""
     @final
     class Positional(Parameter):
-        """`$N`, with `index` holding N and `$0` counting as 0."""
+        """`$N` or `${N}`, N >= 1; `$0` is `SpecialParameter.ShellName`.
+
+        Unbraced, N is one digit (`$10` is `$1` followed by text `0`).
+        """
 
         __match_args__ = ("index",)
         def __new__(cls, index: int) -> Self: ...
@@ -22,6 +33,8 @@ class Parameter(_Node):
 
     @final
     class Special(Parameter):
+        """A special parameter; see `SpecialParameter`."""
+
         __match_args__ = ("parameter",)
         def __new__(cls, parameter: SpecialParameter) -> Self: ...
         @property
@@ -29,6 +42,8 @@ class Parameter(_Node):
 
     @final
     class Named(Parameter):
+        """`$name` or `${name}`."""
+
         __match_args__ = ("name",)
         def __new__(cls, name: str) -> Self: ...
         @property
@@ -36,7 +51,11 @@ class Parameter(_Node):
 
     @final
     class NamedWithIndex(Parameter):
-        """`name[index]`."""
+        """`${name[index]}`, `index` holding the unexpanded subscript text.
+
+        With `sh_mode` true the parser never produces it: the `${...}`
+        parses as text pieces, with any expansion inside it still parsed.
+        """
 
         __match_args__ = ("name", "index")
         def __new__(cls, name: str, index: str) -> Self: ...
@@ -47,7 +66,11 @@ class Parameter(_Node):
 
     @final
     class NamedWithAllIndices(Parameter):
-        """`name[@]` or `name[*]`."""
+        """`${name[@]}` or `${name[*]}`, `concatenate` true for `*`.
+
+        With `sh_mode` true the parser never produces it: the `${...}`
+        parses as text pieces, with any expansion inside it still parsed.
+        """
 
         __match_args__ = ("name", "concatenate")
         def __new__(cls, name: str, concatenate: bool) -> Self: ...
@@ -58,9 +81,10 @@ class Parameter(_Node):
 
 @disjoint_base
 class SpecialParameter(_Node):
+    """A shell-maintained parameter."""
     @final
     class AllPositionalParameters(SpecialParameter):
-        """`$@` or `$*`."""
+        """`$@` or `$*`, `concatenate` true for `*`."""
 
         __match_args__ = ("concatenate",)
         def __new__(cls, concatenate: bool) -> Self: ...
@@ -111,6 +135,14 @@ class SpecialParameter(_Node):
 
 @final
 class SubstringMatchKind(_Node):
+    """Which matches a `ReplaceSubstring` form replaces.
+
+    - `Prefix`: `${x/#p/r}`.
+    - `Suffix`: `${x/%p/r}`.
+    - `FirstOccurrence`: `${x/p/r}`.
+    - `Anywhere`: `${x//p/r}`.
+    """
+
     Prefix: ClassVar[SubstringMatchKind]
     Suffix: ClassVar[SubstringMatchKind]
     FirstOccurrence: ClassVar[SubstringMatchKind]
@@ -135,7 +167,7 @@ class ParameterTransformOp(_Node):
 
     @final
     class PossiblyQuoteWithArraysExpanded(ParameterTransformOp):
-        """`@Q` on arrays / `@K`; `separate_words` is true for `@k`."""
+        """`@K`, or `@k` with `separate_words` true."""
 
         __match_args__ = ("separate_words",)
         def __new__(cls, separate_words: bool) -> Self: ...

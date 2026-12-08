@@ -9,12 +9,21 @@ use crate::word::parameters::{
 };
 
 node_enum! {
-    /// Defaults, messages, patterns and replacements are unexpanded text.
+    /// A parameter expansion: `$x` or one of the `${...}` forms.
     ///
     /// Every variant that names a parameter also carries `indirect`, true for
-    /// the `${!x...}` forms.
+    /// the `${!x...}` forms. The parser never sets `ParameterLength.indirect`.
+    ///
+    /// Defaults, messages, patterns and replacements are unexpanded text,
+    /// `''` when written empty (`${x:-}`); in parsed nodes only
+    /// `ReplaceSubstring.replacement` and `Substring.length` are ever `None`.
+    ///
+    /// With `sh_mode` true, the parser sets no `indirect` and produces no
+    /// variant from `Substring` on; the input is parsed by the POSIX forms
+    /// alone, often as text pieces (`${!x}`) but not always (`${!#@Q}` is
+    /// `RemoveSmallestPrefixPattern` on `$!`).
     ParameterExpr {
-        /// `$x` or `${x}`.
+        /// `$x`, `${x}` or `${!x}`.
         Parameter {
             parameter: Py<Parameter>,
             indirect: bool
@@ -77,6 +86,8 @@ node_enum! {
             pattern: Option<String>
         },
         /// `${x:offset}` / `${x:offset:length}`.
+        ///
+        /// `length` is `None` without the second colon.
         Substring {
             parameter: Py<Parameter>,
             indirect: bool,
@@ -113,25 +124,26 @@ node_enum! {
             indirect: bool,
             pattern: Option<String>
         },
-        /// `${x/pattern/replacement}` and its `#`, `%` and `//` forms.
+        /// `${x/pattern/replacement}` and its `//`, `/#` and `/%` forms.
+        ///
+        /// `match_kind` tells the forms apart. `replacement` is `None` when
+        /// the `/replacement` part is absent (`${x/p}`) and `''` when it is
+        /// empty (`${x/p/}`).
         ReplaceSubstring {
             parameter: Py<Parameter>,
             indirect: bool,
             pattern: String,
-            /// `None` deletes the matches.
             replacement: Option<String>,
             match_kind: Py<SubstringMatchKind>
         },
-        /// `${!prefix@}` / `${!prefix*}`.
+        /// `${!prefix@}` / `${!prefix*}`, `concatenate` true for `*`.
         VariableNames {
             prefix: String,
-            /// True for `*`, false for `@`.
             concatenate: bool
         },
-        /// `${!name[@]}` / `${!name[*]}`.
+        /// `${!name[@]}` / `${!name[*]}`, `concatenate` true for `*`.
         MemberKeys {
             variable_name: String,
-            /// True for `*`, false for `@`.
             concatenate: bool
         },
     }

@@ -13,14 +13,23 @@ from ._word_parameters import (
 
 @disjoint_base
 class ParameterExpr(_Node):
-    """Defaults, messages, patterns and replacements are unexpanded text.
+    """A parameter expansion: `$x` or one of the `${...}` forms.
 
     Every variant that names a parameter also carries `indirect`, true for
-    the `${!x...}` forms.
+    the `${!x...}` forms. The parser never sets `ParameterLength.indirect`.
+
+    Defaults, messages, patterns and replacements are unexpanded text,
+    `''` when written empty (`${x:-}`); in parsed nodes only
+    `ReplaceSubstring.replacement` and `Substring.length` are ever `None`.
+
+    With `sh_mode` true, the parser sets no `indirect` and produces no
+    variant from `Substring` on; the input is parsed by the POSIX forms
+    alone, often as text pieces (`${!x}`) but not always (`${!#@Q}` is
+    `RemoveSmallestPrefixPattern` on `$!`).
     """
     @final
     class Parameter(ParameterExpr):
-        """`$x` or `${x}`."""
+        """`$x`, `${x}` or `${!x}`."""
 
         __match_args__ = ("parameter", "indirect")
         def __new__(cls, parameter: Parameter, indirect: bool) -> Self: ...
@@ -186,7 +195,10 @@ class ParameterExpr(_Node):
 
     @final
     class Substring(ParameterExpr):
-        """`${x:offset}` / `${x:offset:length}`."""
+        """`${x:offset}` / `${x:offset:length}`.
+
+        `length` is `None` without the second colon.
+        """
 
         __match_args__ = ("parameter", "indirect", "offset", "length")
         def __new__(
@@ -282,7 +294,12 @@ class ParameterExpr(_Node):
 
     @final
     class ReplaceSubstring(ParameterExpr):
-        """`${x/pattern/replacement}` and its `#`, `%` and `//` forms."""
+        """`${x/pattern/replacement}` and its `//`, `/#` and `/%` forms.
+
+        `match_kind` tells the forms apart. `replacement` is `None` when
+        the `/replacement` part is absent (`${x/p}`) and `''` when it is
+        empty (`${x/p/}`).
+        """
 
         __match_args__ = (
             "parameter",
@@ -312,7 +329,7 @@ class ParameterExpr(_Node):
 
     @final
     class VariableNames(ParameterExpr):
-        """`${!prefix@}` / `${!prefix*}`."""
+        """`${!prefix@}` / `${!prefix*}`, `concatenate` true for `*`."""
 
         __match_args__ = ("prefix", "concatenate")
         def __new__(cls, prefix: str, concatenate: bool) -> Self: ...
@@ -323,7 +340,7 @@ class ParameterExpr(_Node):
 
     @final
     class MemberKeys(ParameterExpr):
-        """`${!name[@]}` / `${!name[*]}`."""
+        """`${!name[@]}` / `${!name[*]}`, `concatenate` true for `*`."""
 
         __match_args__ = ("variable_name", "concatenate")
         def __new__(cls, variable_name: str, concatenate: bool) -> Self: ...

@@ -9,24 +9,7 @@ from tests._helpers import INSTALLED_STUB_DIR, installed_stubs, variant_classes
 PENDING_ROOT: frozenset[str] = frozenset()
 PENDING_AST_A: frozenset[str] = frozenset()
 PENDING_AST_B: frozenset[str] = frozenset()
-PENDING_WORD: frozenset[str] = frozenset(
-    {
-        "BraceExpressionMember",
-        "BraceExpressionOrText",
-        "BraceExpressionOrText.Text",
-        "Parameter",
-        "Parameter.Named",
-        "Parameter.Special",
-        "ParameterTestType",
-        "SpecialParameter",
-        "SubstringMatchKind",
-        "TildeExpr",
-        "WordPiece",
-        "WordPiece.EscapeSequence",
-        "WordPiece.ParameterExpansion",
-        "WordPiece.TildeExpansion",
-    }
-)
+PENDING_WORD: frozenset[str] = frozenset()
 
 
 def cleaned(doc: str | None) -> str | None:
