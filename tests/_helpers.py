@@ -35,10 +35,23 @@ def prefixed(*items: core.CommandPrefixOrSuffixItem) -> core.Command:
     )
 
 
+def word_item(value: str, start: int) -> core.CommandPrefixOrSuffixItem:
+    return core.CommandPrefixOrSuffixItem.Word(word(value, start))
+
+
+def redirect_item(redirect: core.IoRedirect) -> core.CommandPrefixOrSuffixItem:
+    return core.CommandPrefixOrSuffixItem.IoRedirect(redirect)
+
+
 def simple(name: core.Word, *args: core.CommandPrefixOrSuffixItem) -> core.Command:
     """`Command.Simple` with no prefix and the given suffix items."""
     suffix = core.CommandSuffix(args) if args else None
     return core.Command.Simple(core.SimpleCommand(None, name, suffix))
+
+
+def compound_command(command: core.CompoundCommand) -> core.Command:
+    """`Command.Compound` with no redirections."""
+    return core.Command.Compound(command, None)
 
 
 def pipeline(*commands: core.Command) -> core.Pipeline:
@@ -51,6 +64,27 @@ def list_item(
     separator: core.SeparatorOperator = core.SeparatorOperator.Sequence,
 ) -> core.CompoundListItem:
     return core.CompoundListItem(core.AndOrList(first, additional), separator)
+
+
+def compound_list(*commands: core.Command) -> core.CompoundList:
+    """One `Sequence` item per command, each a pipeline of that command alone."""
+    return core.CompoundList(
+        tuple(list_item(pipeline(command)) for command in commands)
+    )
+
+
+def brace_group(start: int, end: int, *commands: core.Command) -> core.CompoundCommand:
+    """`{ ...; }` on line 1 spanning `start` to `end`, holding `commands`."""
+    return core.CompoundCommand.BraceGroup(
+        core.BraceGroupCommand(compound_list(*commands), span(start, end))
+    )
+
+
+def file_write(fd: int | None, target: core.Word) -> core.IoRedirect:
+    """`[fd]> target`."""
+    return core.IoRedirect.File(
+        fd, core.IoFileRedirectKind.Write, core.IoFileRedirectTarget.Filename(target)
+    )
 
 
 def program(*items: core.CompoundListItem) -> core.Program:
