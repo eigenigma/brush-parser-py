@@ -1,7 +1,7 @@
 use brush_parser::word as upstream;
 use pyo3::prelude::*;
 
-use crate::convert::{Conversion, FromRust, enum_node, from_rust_unit_enum};
+use crate::convert::{from_rust_enum, from_rust_unit_enum};
 use crate::node::{node_enum, unit_enum};
 
 unit_enum! {
@@ -103,53 +103,23 @@ node_enum! {
 
 from_rust_unit_enum!(upstream::ParameterTestType => ParameterTestType { UnsetOrNull, Unset });
 
-impl FromRust<upstream::Parameter> for Py<Parameter> {
-    fn from_rust(cx: &Conversion<'_, '_>, value: &upstream::Parameter) -> PyResult<Self> {
-        let node = match value {
-            upstream::Parameter::Positional(index) => Parameter::Positional { index: *index },
-            upstream::Parameter::Special(parameter) => Parameter::Special {
-                parameter: FromRust::from_rust(cx, parameter)?,
-            },
-            upstream::Parameter::Named(name) => Parameter::Named { name: name.clone() },
-            upstream::Parameter::NamedWithIndex { name, index } => Parameter::NamedWithIndex {
-                name: name.clone(),
-                index: index.clone(),
-            },
-            upstream::Parameter::NamedWithAllIndices { name, concatenate } => {
-                Parameter::NamedWithAllIndices {
-                    name: name.clone(),
-                    concatenate: *concatenate,
-                }
-            }
-        };
-        enum_node(cx.py(), node)
-    }
-}
+from_rust_enum!(upstream::Parameter => Parameter {
+    Positional(index),
+    Special(parameter),
+    Named(name),
+    NamedWithIndex { name, index },
+    NamedWithAllIndices { name, concatenate },
+});
 
-impl FromRust<upstream::SpecialParameter> for Py<SpecialParameter> {
-    fn from_rust(cx: &Conversion<'_, '_>, value: &upstream::SpecialParameter) -> PyResult<Self> {
-        let node = match value {
-            upstream::SpecialParameter::AllPositionalParameters { concatenate } => {
-                SpecialParameter::AllPositionalParameters {
-                    concatenate: *concatenate,
-                }
-            }
-            upstream::SpecialParameter::PositionalParameterCount => {
-                SpecialParameter::PositionalParameterCount {}
-            }
-            upstream::SpecialParameter::LastExitStatus => SpecialParameter::LastExitStatus {},
-            upstream::SpecialParameter::CurrentOptionFlags => {
-                SpecialParameter::CurrentOptionFlags {}
-            }
-            upstream::SpecialParameter::ProcessId => SpecialParameter::ProcessId {},
-            upstream::SpecialParameter::LastBackgroundProcessId => {
-                SpecialParameter::LastBackgroundProcessId {}
-            }
-            upstream::SpecialParameter::ShellName => SpecialParameter::ShellName {},
-        };
-        enum_node(cx.py(), node)
-    }
-}
+from_rust_enum!(upstream::SpecialParameter => SpecialParameter {
+    AllPositionalParameters { concatenate },
+    PositionalParameterCount,
+    LastExitStatus,
+    CurrentOptionFlags,
+    ProcessId,
+    LastBackgroundProcessId,
+    ShellName,
+});
 
 from_rust_unit_enum!(upstream::SubstringMatchKind => SubstringMatchKind {
     Prefix,
@@ -158,37 +128,17 @@ from_rust_unit_enum!(upstream::SubstringMatchKind => SubstringMatchKind {
     Anywhere,
 });
 
-impl FromRust<upstream::ParameterTransformOp> for Py<ParameterTransformOp> {
-    fn from_rust(
-        cx: &Conversion<'_, '_>,
-        value: &upstream::ParameterTransformOp,
-    ) -> PyResult<Self> {
-        let node = match value {
-            upstream::ParameterTransformOp::CapitalizeInitial => {
-                ParameterTransformOp::CapitalizeInitial {}
-            }
-            upstream::ParameterTransformOp::ExpandEscapeSequences => {
-                ParameterTransformOp::ExpandEscapeSequences {}
-            }
-            upstream::ParameterTransformOp::PossiblyQuoteWithArraysExpanded { separate_words } => {
-                ParameterTransformOp::PossiblyQuoteWithArraysExpanded {
-                    separate_words: *separate_words,
-                }
-            }
-            upstream::ParameterTransformOp::PromptExpand => ParameterTransformOp::PromptExpand {},
-            upstream::ParameterTransformOp::Quoted => ParameterTransformOp::Quoted {},
-            upstream::ParameterTransformOp::ToAssignmentLogic => {
-                ParameterTransformOp::ToAssignmentLogic {}
-            }
-            upstream::ParameterTransformOp::ToAttributeFlags => {
-                ParameterTransformOp::ToAttributeFlags {}
-            }
-            upstream::ParameterTransformOp::ToLowerCase => ParameterTransformOp::ToLowerCase {},
-            upstream::ParameterTransformOp::ToUpperCase => ParameterTransformOp::ToUpperCase {},
-        };
-        enum_node(cx.py(), node)
-    }
-}
+from_rust_enum!(upstream::ParameterTransformOp => ParameterTransformOp {
+    CapitalizeInitial,
+    ExpandEscapeSequences,
+    PossiblyQuoteWithArraysExpanded { separate_words },
+    PromptExpand,
+    Quoted,
+    ToAssignmentLogic,
+    ToAttributeFlags,
+    ToLowerCase,
+    ToUpperCase,
+});
 
 pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<ParameterTestType>()?;

@@ -10,7 +10,7 @@ use crate::ast::extended_test::ExtendedTestExprCommand;
 use crate::ast::lists::CompoundList;
 use crate::ast::redirects::RedirectList;
 use crate::ast::words::{UnexpandedArithmeticExpr, Word};
-use crate::convert::{Conversion, FromRust, enum_node, from_rust_struct};
+use crate::convert::{from_rust_enum, from_rust_struct};
 use crate::node::{node_enum, node_struct};
 use crate::source::SourceSpan;
 
@@ -96,48 +96,19 @@ node_struct! {
     FunctionBody { command: Py<CompoundCommand>, redirects: Option<Py<RedirectList>> }
 }
 
-impl FromRust<upstream::CompoundCommand> for Py<CompoundCommand> {
-    fn from_rust(cx: &Conversion<'_, '_>, value: &upstream::CompoundCommand) -> PyResult<Self> {
-        let node = match value {
-            upstream::CompoundCommand::Arithmetic(command) => CompoundCommand::Arithmetic {
-                command: FromRust::from_rust(cx, command)?,
-            },
-            upstream::CompoundCommand::ArithmeticForClause(command) => {
-                CompoundCommand::ArithmeticForClause {
-                    command: FromRust::from_rust(cx, command)?,
-                }
-            }
-            upstream::CompoundCommand::BraceGroup(command) => CompoundCommand::BraceGroup {
-                command: FromRust::from_rust(cx, command)?,
-            },
-            upstream::CompoundCommand::Subshell(command) => CompoundCommand::Subshell {
-                command: FromRust::from_rust(cx, command)?,
-            },
-            upstream::CompoundCommand::ForClause(command) => CompoundCommand::ForClause {
-                command: FromRust::from_rust(cx, command)?,
-            },
-            upstream::CompoundCommand::CaseClause(command) => CompoundCommand::CaseClause {
-                command: FromRust::from_rust(cx, command)?,
-            },
-            upstream::CompoundCommand::IfClause(command) => CompoundCommand::IfClause {
-                command: FromRust::from_rust(cx, command)?,
-            },
-            upstream::CompoundCommand::WhileClause(command) => CompoundCommand::WhileClause {
-                command: FromRust::from_rust(cx, command)?,
-            },
-            upstream::CompoundCommand::UntilClause(command) => CompoundCommand::UntilClause {
-                command: FromRust::from_rust(cx, command)?,
-            },
-            upstream::CompoundCommand::Coprocess(command) => CompoundCommand::Coprocess {
-                command: FromRust::from_rust(cx, command)?,
-            },
-            upstream::CompoundCommand::ExtendedTest(command) => CompoundCommand::ExtendedTest {
-                command: FromRust::from_rust(cx, command)?,
-            },
-        };
-        enum_node(cx.py(), node)
-    }
-}
+from_rust_enum!(upstream::CompoundCommand => CompoundCommand {
+    Arithmetic(command),
+    ArithmeticForClause(command),
+    BraceGroup(command),
+    Subshell(command),
+    ForClause(command),
+    CaseClause(command),
+    IfClause(command),
+    WhileClause(command),
+    UntilClause(command),
+    Coprocess(command),
+    ExtendedTest(command),
+});
 
 from_rust_struct!(upstream::ArithmeticCommand => ArithmeticCommand, value {
     expr: value.expr,

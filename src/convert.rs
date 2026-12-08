@@ -127,6 +127,31 @@ macro_rules! from_rust_unit_enum {
     };
 }
 
+/// Maps each upstream variant by name, using the Python field names for
+/// tuple variants and the upstream field names for named variants.
+macro_rules! from_rust_enum {
+    ($rust:path => $node:ident {
+        $( $variant:ident $(($($tuple:ident),+ $(,)?))? $({$($named:ident),+ $(,)?})? ),+
+        $(,)?
+    }) => {
+        impl $crate::convert::FromRust<$rust> for ::pyo3::Py<$node> {
+            fn from_rust(
+                cx: &$crate::convert::Conversion<'_, '_>,
+                value: &$rust,
+            ) -> ::pyo3::PyResult<Self> {
+                use $rust as Upstream;
+                let node = match value {
+                    $( Upstream::$variant $(($($tuple),+))? $({$($named),+})? => $node::$variant {
+                        $($($tuple: $crate::convert::FromRust::from_rust(cx, $tuple)?),+)?
+                        $($($named: $crate::convert::FromRust::from_rust(cx, $named)?),+)?
+                    }, )+
+                };
+                $crate::convert::enum_node(cx.py(), node)
+            }
+        }
+    };
+}
+
 /// A complex-enum value lands on its variant subclass only through
 /// `IntoPyObject`, not through `Py::new`.
 pub fn enum_node<'py, E>(py: Python<'py>, node: E) -> PyResult<Py<E>>
@@ -136,7 +161,7 @@ where
     Ok(node.into_pyobject(py)?.unbind())
 }
 
-pub(crate) use {from_rust_struct, from_rust_unit_enum};
+pub(crate) use {from_rust_enum, from_rust_struct, from_rust_unit_enum};
 
 #[cfg(test)]
 mod tests {

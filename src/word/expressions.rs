@@ -2,7 +2,7 @@ use brush_parser::word as upstream;
 use pyo3::prelude::*;
 
 use crate::ast::words::UnexpandedArithmeticExpr;
-use crate::convert::{Conversion, FromRust, enum_node};
+use crate::convert::from_rust_enum;
 use crate::node::node_enum;
 use crate::word::parameters::{
     Parameter, ParameterTestType, ParameterTransformOp, SubstringMatchKind,
@@ -137,191 +137,27 @@ node_enum! {
     }
 }
 
-impl FromRust<upstream::ParameterExpr> for Py<ParameterExpr> {
-    fn from_rust(cx: &Conversion<'_, '_>, value: &upstream::ParameterExpr) -> PyResult<Self> {
-        use upstream::ParameterExpr as U;
-        let node = match value {
-            U::Parameter {
-                parameter,
-                indirect,
-            } => ParameterExpr::Parameter {
-                parameter: FromRust::from_rust(cx, parameter)?,
-                indirect: *indirect,
-            },
-            U::UseDefaultValues {
-                parameter,
-                indirect,
-                test_type,
-                default_value,
-            } => ParameterExpr::UseDefaultValues {
-                parameter: FromRust::from_rust(cx, parameter)?,
-                indirect: *indirect,
-                test_type: FromRust::from_rust(cx, test_type)?,
-                default_value: default_value.clone(),
-            },
-            U::AssignDefaultValues {
-                parameter,
-                indirect,
-                test_type,
-                default_value,
-            } => ParameterExpr::AssignDefaultValues {
-                parameter: FromRust::from_rust(cx, parameter)?,
-                indirect: *indirect,
-                test_type: FromRust::from_rust(cx, test_type)?,
-                default_value: default_value.clone(),
-            },
-            U::IndicateErrorIfNullOrUnset {
-                parameter,
-                indirect,
-                test_type,
-                error_message,
-            } => ParameterExpr::IndicateErrorIfNullOrUnset {
-                parameter: FromRust::from_rust(cx, parameter)?,
-                indirect: *indirect,
-                test_type: FromRust::from_rust(cx, test_type)?,
-                error_message: error_message.clone(),
-            },
-            U::UseAlternativeValue {
-                parameter,
-                indirect,
-                test_type,
-                alternative_value,
-            } => ParameterExpr::UseAlternativeValue {
-                parameter: FromRust::from_rust(cx, parameter)?,
-                indirect: *indirect,
-                test_type: FromRust::from_rust(cx, test_type)?,
-                alternative_value: alternative_value.clone(),
-            },
-            U::ParameterLength {
-                parameter,
-                indirect,
-            } => ParameterExpr::ParameterLength {
-                parameter: FromRust::from_rust(cx, parameter)?,
-                indirect: *indirect,
-            },
-            U::RemoveSmallestSuffixPattern {
-                parameter,
-                indirect,
-                pattern,
-            } => ParameterExpr::RemoveSmallestSuffixPattern {
-                parameter: FromRust::from_rust(cx, parameter)?,
-                indirect: *indirect,
-                pattern: pattern.clone(),
-            },
-            U::RemoveLargestSuffixPattern {
-                parameter,
-                indirect,
-                pattern,
-            } => ParameterExpr::RemoveLargestSuffixPattern {
-                parameter: FromRust::from_rust(cx, parameter)?,
-                indirect: *indirect,
-                pattern: pattern.clone(),
-            },
-            U::RemoveSmallestPrefixPattern {
-                parameter,
-                indirect,
-                pattern,
-            } => ParameterExpr::RemoveSmallestPrefixPattern {
-                parameter: FromRust::from_rust(cx, parameter)?,
-                indirect: *indirect,
-                pattern: pattern.clone(),
-            },
-            U::RemoveLargestPrefixPattern {
-                parameter,
-                indirect,
-                pattern,
-            } => ParameterExpr::RemoveLargestPrefixPattern {
-                parameter: FromRust::from_rust(cx, parameter)?,
-                indirect: *indirect,
-                pattern: pattern.clone(),
-            },
-            U::Substring {
-                parameter,
-                indirect,
-                offset,
-                length,
-            } => ParameterExpr::Substring {
-                parameter: FromRust::from_rust(cx, parameter)?,
-                indirect: *indirect,
-                offset: FromRust::from_rust(cx, offset)?,
-                length: FromRust::from_rust(cx, length)?,
-            },
-            U::Transform {
-                parameter,
-                indirect,
-                op,
-            } => ParameterExpr::Transform {
-                parameter: FromRust::from_rust(cx, parameter)?,
-                indirect: *indirect,
-                op: FromRust::from_rust(cx, op)?,
-            },
-            U::UppercaseFirstChar {
-                parameter,
-                indirect,
-                pattern,
-            } => ParameterExpr::UppercaseFirstChar {
-                parameter: FromRust::from_rust(cx, parameter)?,
-                indirect: *indirect,
-                pattern: pattern.clone(),
-            },
-            U::UppercasePattern {
-                parameter,
-                indirect,
-                pattern,
-            } => ParameterExpr::UppercasePattern {
-                parameter: FromRust::from_rust(cx, parameter)?,
-                indirect: *indirect,
-                pattern: pattern.clone(),
-            },
-            U::LowercaseFirstChar {
-                parameter,
-                indirect,
-                pattern,
-            } => ParameterExpr::LowercaseFirstChar {
-                parameter: FromRust::from_rust(cx, parameter)?,
-                indirect: *indirect,
-                pattern: pattern.clone(),
-            },
-            U::LowercasePattern {
-                parameter,
-                indirect,
-                pattern,
-            } => ParameterExpr::LowercasePattern {
-                parameter: FromRust::from_rust(cx, parameter)?,
-                indirect: *indirect,
-                pattern: pattern.clone(),
-            },
-            U::ReplaceSubstring {
-                parameter,
-                indirect,
-                pattern,
-                replacement,
-                match_kind,
-            } => ParameterExpr::ReplaceSubstring {
-                parameter: FromRust::from_rust(cx, parameter)?,
-                indirect: *indirect,
-                pattern: pattern.clone(),
-                replacement: replacement.clone(),
-                match_kind: FromRust::from_rust(cx, match_kind)?,
-            },
-            U::VariableNames {
-                prefix,
-                concatenate,
-            } => ParameterExpr::VariableNames {
-                prefix: prefix.clone(),
-                concatenate: *concatenate,
-            },
-            U::MemberKeys {
-                variable_name,
-                concatenate,
-            } => ParameterExpr::MemberKeys {
-                variable_name: variable_name.clone(),
-                concatenate: *concatenate,
-            },
-        };
-        enum_node(cx.py(), node)
-    }
-}
+from_rust_enum!(upstream::ParameterExpr => ParameterExpr {
+    Parameter { parameter, indirect },
+    UseDefaultValues { parameter, indirect, test_type, default_value },
+    AssignDefaultValues { parameter, indirect, test_type, default_value },
+    IndicateErrorIfNullOrUnset { parameter, indirect, test_type, error_message },
+    UseAlternativeValue { parameter, indirect, test_type, alternative_value },
+    ParameterLength { parameter, indirect },
+    RemoveSmallestSuffixPattern { parameter, indirect, pattern },
+    RemoveLargestSuffixPattern { parameter, indirect, pattern },
+    RemoveSmallestPrefixPattern { parameter, indirect, pattern },
+    RemoveLargestPrefixPattern { parameter, indirect, pattern },
+    Substring { parameter, indirect, offset, length },
+    Transform { parameter, indirect, op },
+    UppercaseFirstChar { parameter, indirect, pattern },
+    UppercasePattern { parameter, indirect, pattern },
+    LowercaseFirstChar { parameter, indirect, pattern },
+    LowercasePattern { parameter, indirect, pattern },
+    ReplaceSubstring { parameter, indirect, pattern, replacement, match_kind },
+    VariableNames { prefix, concatenate },
+    MemberKeys { variable_name, concatenate },
+});
 
 pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<ParameterExpr>()

@@ -2,7 +2,7 @@ use brush_parser::word as upstream;
 use pyo3::prelude::*;
 
 use crate::ast::words::UnexpandedArithmeticExpr;
-use crate::convert::{Conversion, FromRust, enum_node, from_rust_struct};
+use crate::convert::{from_rust_enum, from_rust_struct};
 use crate::node::{node_enum, node_struct};
 use crate::seq::Seq;
 use crate::word::expressions::ParameterExpr;
@@ -92,69 +92,28 @@ from_rust_struct!(upstream::WordPieceWithSource => WordPieceWithSource, |cx, val
     end: cx.char_index(value.end_index)?,
 });
 
-impl FromRust<upstream::WordPiece> for Py<WordPiece> {
-    fn from_rust(cx: &Conversion<'_, '_>, value: &upstream::WordPiece) -> PyResult<Self> {
-        let node = match value {
-            upstream::WordPiece::Text(text) => WordPiece::Text { text: text.clone() },
-            upstream::WordPiece::SingleQuotedText(text) => {
-                WordPiece::SingleQuotedText { text: text.clone() }
-            }
-            upstream::WordPiece::AnsiCQuotedText(text) => {
-                WordPiece::AnsiCQuotedText { text: text.clone() }
-            }
-            upstream::WordPiece::DoubleQuotedSequence(pieces) => WordPiece::DoubleQuotedSequence {
-                pieces: FromRust::from_rust(cx, pieces)?,
-            },
-            upstream::WordPiece::GettextDoubleQuotedSequence(pieces) => {
-                WordPiece::GettextDoubleQuotedSequence {
-                    pieces: FromRust::from_rust(cx, pieces)?,
-                }
-            }
-            upstream::WordPiece::TildeExpansion(expr) => WordPiece::TildeExpansion {
-                expr: FromRust::from_rust(cx, expr)?,
-            },
-            upstream::WordPiece::ParameterExpansion(expr) => WordPiece::ParameterExpansion {
-                expr: FromRust::from_rust(cx, expr)?,
-            },
-            upstream::WordPiece::CommandSubstitution(command) => WordPiece::CommandSubstitution {
-                command: command.clone(),
-            },
-            upstream::WordPiece::BackquotedCommandSubstitution(command) => {
-                WordPiece::BackquotedCommandSubstitution {
-                    command: command.clone(),
-                }
-            }
-            upstream::WordPiece::EscapeSequence(text) => {
-                WordPiece::EscapeSequence { text: text.clone() }
-            }
-            upstream::WordPiece::ArithmeticExpression(expr) => WordPiece::ArithmeticExpression {
-                expr: FromRust::from_rust(cx, expr)?,
-            },
-        };
-        enum_node(cx.py(), node)
-    }
-}
+from_rust_enum!(upstream::WordPiece => WordPiece {
+    Text(text),
+    SingleQuotedText(text),
+    AnsiCQuotedText(text),
+    DoubleQuotedSequence(pieces),
+    GettextDoubleQuotedSequence(pieces),
+    TildeExpansion(expr),
+    ParameterExpansion(expr),
+    CommandSubstitution(command),
+    BackquotedCommandSubstitution(command),
+    EscapeSequence(text),
+    ArithmeticExpression(expr),
+});
 
-impl FromRust<upstream::TildeExpr> for Py<TildeExpr> {
-    fn from_rust(cx: &Conversion<'_, '_>, value: &upstream::TildeExpr) -> PyResult<Self> {
-        let node = match value {
-            upstream::TildeExpr::Home => TildeExpr::Home {},
-            upstream::TildeExpr::UserHome(user) => TildeExpr::UserHome { user: user.clone() },
-            upstream::TildeExpr::WorkingDir => TildeExpr::WorkingDir {},
-            upstream::TildeExpr::OldWorkingDir => TildeExpr::OldWorkingDir {},
-            upstream::TildeExpr::NthDirFromTopOfDirStack { n, plus_used } => {
-                TildeExpr::NthDirFromTopOfDirStack {
-                    n: *n,
-                    plus_used: *plus_used,
-                }
-            }
-            upstream::TildeExpr::NthDirFromBottomOfDirStack { n } => {
-                TildeExpr::NthDirFromBottomOfDirStack { n: *n }
-            }
-        };
-        enum_node(cx.py(), node)
-    }
-}
+from_rust_enum!(upstream::TildeExpr => TildeExpr {
+    Home,
+    UserHome(user),
+    WorkingDir,
+    OldWorkingDir,
+    NthDirFromTopOfDirStack { n, plus_used },
+    NthDirFromBottomOfDirStack { n },
+});
 
 pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<WordPieceWithSource>()?;

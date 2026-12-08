@@ -8,7 +8,7 @@ use pyo3::types::PyTuple;
 use crate::ast::compound::{CompoundCommand, FunctionDefinition, SubshellCommand};
 use crate::ast::redirects::{IoRedirect, RedirectList};
 use crate::ast::words::Word;
-use crate::convert::{Conversion, FromRust, enum_node, from_rust_struct, from_rust_unit_enum};
+use crate::convert::{Conversion, FromRust, from_rust_enum, from_rust_struct, from_rust_unit_enum};
 use crate::node::{node_enum, node_struct, unit_enum};
 use crate::seq::Seq;
 use crate::source::SourceSpan;
@@ -112,23 +112,11 @@ node_enum! {
     }
 }
 
-impl FromRust<upstream::Command> for Py<Command> {
-    fn from_rust(cx: &Conversion<'_, '_>, value: &upstream::Command) -> PyResult<Self> {
-        let node = match value {
-            upstream::Command::Simple(command) => Command::Simple {
-                command: FromRust::from_rust(cx, command)?,
-            },
-            upstream::Command::Compound(command, redirects) => Command::Compound {
-                command: FromRust::from_rust(cx, command)?,
-                redirects: FromRust::from_rust(cx, redirects)?,
-            },
-            upstream::Command::Function(definition) => Command::Function {
-                definition: FromRust::from_rust(cx, definition)?,
-            },
-        };
-        enum_node(cx.py(), node)
-    }
-}
+from_rust_enum!(upstream::Command => Command {
+    Simple(command),
+    Compound(command, redirects),
+    Function(definition),
+});
 
 from_rust_struct!(upstream::SimpleCommand => SimpleCommand, value {
     prefix: value.prefix,
@@ -142,36 +130,12 @@ from_rust_struct!(upstream::CommandSuffix => CommandSuffix, value { items: value
 
 from_rust_unit_enum!(upstream::ProcessSubstitutionKind => ProcessSubstitutionKind { Read, Write });
 
-impl FromRust<upstream::CommandPrefixOrSuffixItem> for Py<CommandPrefixOrSuffixItem> {
-    fn from_rust(
-        cx: &Conversion<'_, '_>,
-        value: &upstream::CommandPrefixOrSuffixItem,
-    ) -> PyResult<Self> {
-        let node = match value {
-            upstream::CommandPrefixOrSuffixItem::IoRedirect(redirect) => {
-                CommandPrefixOrSuffixItem::IoRedirect {
-                    redirect: FromRust::from_rust(cx, redirect)?,
-                }
-            }
-            upstream::CommandPrefixOrSuffixItem::Word(word) => CommandPrefixOrSuffixItem::Word {
-                word: FromRust::from_rust(cx, word)?,
-            },
-            upstream::CommandPrefixOrSuffixItem::AssignmentWord(assignment, word) => {
-                CommandPrefixOrSuffixItem::AssignmentWord {
-                    assignment: FromRust::from_rust(cx, assignment)?,
-                    word: FromRust::from_rust(cx, word)?,
-                }
-            }
-            upstream::CommandPrefixOrSuffixItem::ProcessSubstitution(kind, command) => {
-                CommandPrefixOrSuffixItem::ProcessSubstitution {
-                    kind: FromRust::from_rust(cx, kind)?,
-                    command: FromRust::from_rust(cx, command)?,
-                }
-            }
-        };
-        enum_node(cx.py(), node)
-    }
-}
+from_rust_enum!(upstream::CommandPrefixOrSuffixItem => CommandPrefixOrSuffixItem {
+    IoRedirect(redirect),
+    Word(word),
+    AssignmentWord(assignment, word),
+    ProcessSubstitution(kind, command),
+});
 
 from_rust_struct!(upstream::Assignment => Assignment, value {
     name: value.name,
@@ -180,22 +144,10 @@ from_rust_struct!(upstream::Assignment => Assignment, value {
     loc: value.loc,
 });
 
-impl FromRust<upstream::AssignmentName> for Py<AssignmentName> {
-    fn from_rust(cx: &Conversion<'_, '_>, value: &upstream::AssignmentName) -> PyResult<Self> {
-        let node = match value {
-            upstream::AssignmentName::VariableName(name) => {
-                AssignmentName::VariableName { name: name.clone() }
-            }
-            upstream::AssignmentName::ArrayElementName(name, index) => {
-                AssignmentName::ArrayElementName {
-                    name: name.clone(),
-                    index: index.clone(),
-                }
-            }
-        };
-        enum_node(cx.py(), node)
-    }
-}
+from_rust_enum!(upstream::AssignmentName => AssignmentName {
+    VariableName(name),
+    ArrayElementName(name, index),
+});
 
 type ArrayElement = (Option<Py<Word>>, Py<Word>);
 
@@ -256,19 +208,10 @@ impl<'a, 'py> IntoPyObject<'py> for &'a ArrayElements {
     }
 }
 
-impl FromRust<upstream::AssignmentValue> for Py<AssignmentValue> {
-    fn from_rust(cx: &Conversion<'_, '_>, value: &upstream::AssignmentValue) -> PyResult<Self> {
-        let node = match value {
-            upstream::AssignmentValue::Scalar(word) => AssignmentValue::Scalar {
-                word: FromRust::from_rust(cx, word)?,
-            },
-            upstream::AssignmentValue::Array(elements) => AssignmentValue::Array {
-                elements: FromRust::from_rust(cx, elements)?,
-            },
-        };
-        enum_node(cx.py(), node)
-    }
-}
+from_rust_enum!(upstream::AssignmentValue => AssignmentValue {
+    Scalar(word),
+    Array(elements),
+});
 
 pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<Command>()?;
