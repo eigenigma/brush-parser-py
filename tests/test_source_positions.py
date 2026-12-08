@@ -3,9 +3,8 @@
 import pytest
 
 from brush_parser import _core as core
-from tests._helpers import narrow, simple_command, suffix_items
+from tests._helpers import E_ACUTE, narrow, simple_command, suffix_items
 
-E_ACUTE = "\u00e9"
 CJK = "\u65e5\u672c\u8a9e"
 EMOJI = "\U0001f600"
 
@@ -19,8 +18,7 @@ def assert_span(
     text: str, word: core.Word, start: tuple[int, int, int], end: tuple[int, int, int]
 ) -> None:
     loc = core.SourceSpan(core.SourcePosition(*start), core.SourcePosition(*end))
-    assert word.loc == loc
-    assert text[loc.start.index : loc.end.index] == word.value
+    assert word == core.Word(text[start[0] : end[0]], loc)
 
 
 def test_word_after_multibyte_text_on_the_same_line():
@@ -64,21 +62,23 @@ def test_error_position_after_multibyte_text(text, message, position):
     assert caught.value.position == core.SourcePosition(*position)
 
 
-def test_word_while_a_here_document_is_pending_keeps_the_upstream_start():
+def test_word_while_a_here_document_is_pending_starts_one_char_early():
+    """An upstream quirk: the span of `\u00e9\u00e9` also covers the blank before it."""
     text = f"cat {E_ACUTE} <<EOF {E_ACUTE}{E_ACUTE} b\nx\nEOF\n"
-    word = argument(text, 2)
-    assert word.value == E_ACUTE * 2
-    assert word.loc == core.SourceSpan(
-        core.SourcePosition(11, 1, 12), core.SourcePosition(14, 1, 15)
+    assert argument(text, 2) == core.Word(
+        E_ACUTE * 2,
+        core.SourceSpan(core.SourcePosition(11, 1, 12), core.SourcePosition(14, 1, 15)),
     )
 
 
-def test_source_positions():
-    parsed = core.parse_program("true;\n  echo hi")
-    second = parsed.complete_commands[1].items[0].list.first.seq[0]
+def test_word_on_a_later_line():
+    text = "true;\n  echo hi"
+    second = core.parse_program(text).complete_commands[1].items[0].list.first.seq[0]
     suffix = narrow(second, core.Command.Simple).command.suffix
     assert suffix is not None
-    name = narrow(suffix.items[0], core.CommandPrefixOrSuffixItem.Word).word
-    assert name.loc == core.SourceSpan(
-        core.SourcePosition(13, 2, 8), core.SourcePosition(15, 2, 10)
+    assert_span(
+        text,
+        narrow(suffix.items[0], core.CommandPrefixOrSuffixItem.Word).word,
+        (13, 2, 8),
+        (15, 2, 10),
     )

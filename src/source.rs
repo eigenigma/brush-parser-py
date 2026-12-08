@@ -4,14 +4,20 @@ use crate::convert::from_rust_struct;
 use crate::node::node_struct;
 
 node_struct! {
-    /// `index` is a 0-based char index, converted from the byte offset upstream reports.
+    /// A position in the `str` handed to `parse_program`.
     ///
-    /// `line` and `column` are 1-based.
+    /// `index` is the 0-based char index, converted from the byte offset
+    /// upstream reports. `line` and `column` are 1-based; `column` counts
+    /// chars within the line.
     SourcePosition { index: usize, line: usize, column: usize }
 }
 
 node_struct! {
-    /// `end` is exclusive.
+    /// A range of the `str` handed to `parse_program`; `end` is exclusive.
+    ///
+    /// While a here document is pending, upstream starts a word's span one
+    /// char early: in `cat <<EOF b`, the span of `b` also covers the blank
+    /// before it.
     SourceSpan { start: Py<SourcePosition>, end: Py<SourcePosition> }
 }
 
