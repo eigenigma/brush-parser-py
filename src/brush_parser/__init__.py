@@ -1,137 +1,71 @@
 """Python binding for the brush-parser Rust crate."""
 
-from brush_parser._core import (
-    BRUSH_PARSER_VERSION,
-    AndOr,
-    AndOrList,
-    ArithmeticCommand,
-    ArithmeticForClauseCommand,
-    Assignment,
-    AssignmentName,
-    AssignmentValue,
-    BinaryPredicate,
-    BraceExpressionMember,
-    BraceExpressionOrText,
-    BraceGroupCommand,
-    CaseClauseCommand,
-    CaseItem,
-    CaseItemPostAction,
-    Command,
-    CommandPrefix,
-    CommandPrefixOrSuffixItem,
-    CommandSuffix,
-    CompoundCommand,
-    CompoundList,
-    CompoundListItem,
-    CoprocessCommand,
-    DoGroupCommand,
-    ElseClause,
-    ExtendedTestExpr,
-    ExtendedTestExprCommand,
-    ForClauseCommand,
-    FunctionBody,
-    FunctionDefinition,
-    IfClauseCommand,
-    IoFileRedirectKind,
-    IoFileRedirectTarget,
-    IoHereDocument,
-    IoRedirect,
-    Parameter,
-    ParameterExpr,
-    ParameterTestType,
-    ParameterTransformOp,
-    ParseError,
-    Pipeline,
-    PipelineTimed,
-    ProcessSubstitutionKind,
-    Program,
-    RedirectList,
-    SeparatorOperator,
-    SimpleCommand,
-    SourcePosition,
-    SourceSpan,
-    SpecialParameter,
-    SubshellCommand,
-    SubstringMatchKind,
-    TildeExpr,
-    UnaryPredicate,
-    UnexpandedArithmeticExpr,
-    WhileOrUntilClauseCommand,
-    Word,
-    WordParseError,
-    WordPiece,
-    WordPieceWithSource,
-    parse_brace_expansions,
-    parse_heredoc,
-    parse_parameter,
-    parse_program,
-    parse_word,
-)
+from brush_parser import _core
+from brush_parser._core import BRUSH_PARSER_VERSION as BRUSH_PARSER_VERSION
+from brush_parser._core import AndOr as AndOr
+from brush_parser._core import AndOrList as AndOrList
+from brush_parser._core import ArithmeticCommand as ArithmeticCommand
+from brush_parser._core import ArithmeticForClauseCommand as ArithmeticForClauseCommand
+from brush_parser._core import Assignment as Assignment
+from brush_parser._core import AssignmentName as AssignmentName
+from brush_parser._core import AssignmentValue as AssignmentValue
+from brush_parser._core import BinaryPredicate as BinaryPredicate
+from brush_parser._core import BraceExpressionMember as BraceExpressionMember
+from brush_parser._core import BraceExpressionOrText as BraceExpressionOrText
+from brush_parser._core import BraceGroupCommand as BraceGroupCommand
+from brush_parser._core import CaseClauseCommand as CaseClauseCommand
+from brush_parser._core import CaseItem as CaseItem
+from brush_parser._core import CaseItemPostAction as CaseItemPostAction
+from brush_parser._core import Command as Command
+from brush_parser._core import CommandPrefix as CommandPrefix
+from brush_parser._core import CommandPrefixOrSuffixItem as CommandPrefixOrSuffixItem
+from brush_parser._core import CommandSuffix as CommandSuffix
+from brush_parser._core import CompoundCommand as CompoundCommand
+from brush_parser._core import CompoundList as CompoundList
+from brush_parser._core import CompoundListItem as CompoundListItem
+from brush_parser._core import CoprocessCommand as CoprocessCommand
+from brush_parser._core import DoGroupCommand as DoGroupCommand
+from brush_parser._core import ElseClause as ElseClause
+from brush_parser._core import ExtendedTestExpr as ExtendedTestExpr
+from brush_parser._core import ExtendedTestExprCommand as ExtendedTestExprCommand
+from brush_parser._core import ForClauseCommand as ForClauseCommand
+from brush_parser._core import FunctionBody as FunctionBody
+from brush_parser._core import FunctionDefinition as FunctionDefinition
+from brush_parser._core import IfClauseCommand as IfClauseCommand
+from brush_parser._core import IoFileRedirectKind as IoFileRedirectKind
+from brush_parser._core import IoFileRedirectTarget as IoFileRedirectTarget
+from brush_parser._core import IoHereDocument as IoHereDocument
+from brush_parser._core import IoRedirect as IoRedirect
+from brush_parser._core import Parameter as Parameter
+from brush_parser._core import ParameterExpr as ParameterExpr
+from brush_parser._core import ParameterTestType as ParameterTestType
+from brush_parser._core import ParameterTransformOp as ParameterTransformOp
+from brush_parser._core import ParseError as ParseError
+from brush_parser._core import Pipeline as Pipeline
+from brush_parser._core import PipelineTimed as PipelineTimed
+from brush_parser._core import ProcessSubstitutionKind as ProcessSubstitutionKind
+from brush_parser._core import Program as Program
+from brush_parser._core import RedirectList as RedirectList
+from brush_parser._core import SeparatorOperator as SeparatorOperator
+from brush_parser._core import SimpleCommand as SimpleCommand
+from brush_parser._core import SourcePosition as SourcePosition
+from brush_parser._core import SourceSpan as SourceSpan
+from brush_parser._core import SpecialParameter as SpecialParameter
+from brush_parser._core import SubshellCommand as SubshellCommand
+from brush_parser._core import SubstringMatchKind as SubstringMatchKind
+from brush_parser._core import TildeExpr as TildeExpr
+from brush_parser._core import UnaryPredicate as UnaryPredicate
+from brush_parser._core import UnexpandedArithmeticExpr as UnexpandedArithmeticExpr
+from brush_parser._core import WhileOrUntilClauseCommand as WhileOrUntilClauseCommand
+from brush_parser._core import Word as Word
+from brush_parser._core import WordParseError as WordParseError
+from brush_parser._core import WordPiece as WordPiece
+from brush_parser._core import WordPieceWithSource as WordPieceWithSource
+from brush_parser._core import parse_brace_expansions as parse_brace_expansions
+from brush_parser._core import parse_heredoc as parse_heredoc
+from brush_parser._core import parse_parameter as parse_parameter
+from brush_parser._core import parse_program as parse_program
+from brush_parser._core import parse_word as parse_word
 
-__all__ = [
-    "BRUSH_PARSER_VERSION",
-    "AndOr",
-    "AndOrList",
-    "ArithmeticCommand",
-    "ArithmeticForClauseCommand",
-    "Assignment",
-    "AssignmentName",
-    "AssignmentValue",
-    "BinaryPredicate",
-    "BraceExpressionMember",
-    "BraceExpressionOrText",
-    "BraceGroupCommand",
-    "CaseClauseCommand",
-    "CaseItem",
-    "CaseItemPostAction",
-    "Command",
-    "CommandPrefix",
-    "CommandPrefixOrSuffixItem",
-    "CommandSuffix",
-    "CompoundCommand",
-    "CompoundList",
-    "CompoundListItem",
-    "CoprocessCommand",
-    "DoGroupCommand",
-    "ElseClause",
-    "ExtendedTestExpr",
-    "ExtendedTestExprCommand",
-    "ForClauseCommand",
-    "FunctionBody",
-    "FunctionDefinition",
-    "IfClauseCommand",
-    "IoFileRedirectKind",
-    "IoFileRedirectTarget",
-    "IoHereDocument",
-    "IoRedirect",
-    "Parameter",
-    "ParameterExpr",
-    "ParameterTestType",
-    "ParameterTransformOp",
-    "ParseError",
-    "Pipeline",
-    "PipelineTimed",
-    "ProcessSubstitutionKind",
-    "Program",
-    "RedirectList",
-    "SeparatorOperator",
-    "SimpleCommand",
-    "SourcePosition",
-    "SourceSpan",
-    "SpecialParameter",
-    "SubshellCommand",
-    "SubstringMatchKind",
-    "TildeExpr",
-    "UnaryPredicate",
-    "UnexpandedArithmeticExpr",
-    "WhileOrUntilClauseCommand",
-    "Word",
-    "WordParseError",
-    "WordPiece",
-    "WordPieceWithSource",
-    "parse_brace_expansions",
-    "parse_heredoc",
-    "parse_parameter",
-    "parse_program",
-    "parse_word",
-]
+__all__: list[str] = []
+__all__ += _core.__all__
