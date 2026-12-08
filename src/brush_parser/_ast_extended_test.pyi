@@ -8,6 +8,8 @@ from ._source import SourceSpan
 
 @final
 class ExtendedTestExprCommand(_Node):
+    """`[[ expr ]]`."""
+
     __match_args__ = ("expr", "loc")
     def __new__(cls, expr: ExtendedTestExpr, loc: SourceSpan) -> Self: ...
     @property
@@ -19,6 +21,8 @@ class ExtendedTestExprCommand(_Node):
 class ExtendedTestExpr(_Node):
     @final
     class And(ExtendedTestExpr):
+        """`left && right`."""
+
         __match_args__ = ("left", "right")
         def __new__(cls, left: ExtendedTestExpr, right: ExtendedTestExpr) -> Self: ...
         @property
@@ -28,6 +32,8 @@ class ExtendedTestExpr(_Node):
 
     @final
     class Or(ExtendedTestExpr):
+        """`left || right`."""
+
         __match_args__ = ("left", "right")
         def __new__(cls, left: ExtendedTestExpr, right: ExtendedTestExpr) -> Self: ...
         @property
@@ -37,6 +43,8 @@ class ExtendedTestExpr(_Node):
 
     @final
     class Not(ExtendedTestExpr):
+        """`! expr`."""
+
         __match_args__ = ("expr",)
         def __new__(cls, expr: ExtendedTestExpr) -> Self: ...
         @property
@@ -44,6 +52,8 @@ class ExtendedTestExpr(_Node):
 
     @final
     class Parenthesized(ExtendedTestExpr):
+        """`( expr )`."""
+
         __match_args__ = ("expr",)
         def __new__(cls, expr: ExtendedTestExpr) -> Self: ...
         @property
@@ -51,6 +61,8 @@ class ExtendedTestExpr(_Node):
 
     @final
     class UnaryTest(ExtendedTestExpr):
+        """`predicate operand`."""
+
         __match_args__ = ("predicate", "operand")
         def __new__(cls, predicate: UnaryPredicate, operand: Word) -> Self: ...
         @property
@@ -60,6 +72,8 @@ class ExtendedTestExpr(_Node):
 
     @final
     class BinaryTest(ExtendedTestExpr):
+        """`left predicate right`."""
+
         __match_args__ = ("predicate", "left", "right")
         def __new__(
             cls, predicate: BinaryPredicate, left: Word, right: Word

@@ -8,8 +8,9 @@ use crate::value::{
 use crate::word::expressions::ParameterExpr;
 
 node_struct! {
-    /// `start` and `end` are char offsets into the whole string handed to the
-    /// word parser, `end` exclusive, for nested pieces too.
+    /// Char offsets into the whole string handed to the word parser.
+    ///
+    /// `start` and `end` are for nested pieces too; `end` exclusive.
     WordPieceWithSource { piece: Py<WordPiece>, start: usize, end: usize }
 }
 
@@ -61,15 +62,15 @@ node_enum! {
 
 node_enum! {
     TildeExpr {
-        /// `~`
+        /// `~`.
         Home {},
-        /// `~user`
+        /// `~user`.
         UserHome {
             user: String
         },
-        /// `~+`
+        /// `~+`.
         WorkingDir {},
-        /// `~-`
+        /// `~-`.
         OldWorkingDir {},
         /// `~+N` or `~N`.
         NthDirFromTopOfDirStack {

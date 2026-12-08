@@ -3,8 +3,9 @@ use pyo3::prelude::*;
 use crate::value::{from_rust_struct, node_struct};
 
 node_struct! {
-    /// `index` is a 0-based char index, converted from the byte offset
-    /// upstream reports; `line` and `column` are 1-based.
+    /// `index` is a 0-based char index, converted from the byte offset upstream reports.
+    ///
+    /// `line` and `column` are 1-based.
     SourcePosition { index: usize, line: usize, column: usize }
 }
 

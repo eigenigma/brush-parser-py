@@ -150,7 +150,13 @@ def parse_program(
     sh_mode: bool = False,
     tilde_expansion_at_word_start: bool = True,
     tilde_expansion_after_colon: bool = False,
-) -> Program: ...
+) -> Program:
+    """Raises `ParseError`.
+
+    The keyword options mirror upstream `ParserOptions` and its defaults,
+    as they do on every entry point here.
+    """
+
 def parse_word(
     word: str,
     *,
@@ -159,7 +165,13 @@ def parse_word(
     sh_mode: bool = False,
     tilde_expansion_at_word_start: bool = True,
     tilde_expansion_after_colon: bool = False,
-) -> tuple[WordPieceWithSource, ...]: ...
+) -> tuple[WordPieceWithSource, ...]:
+    """Piece offsets are char indices into `word`.
+
+    Raises `WordParseError` with `input` set to `word`. Upstream caches the
+    last 64 results globally.
+    """
+
 def parse_heredoc(
     word: str,
     *,
@@ -168,7 +180,12 @@ def parse_heredoc(
     sh_mode: bool = False,
     tilde_expansion_at_word_start: bool = True,
     tilde_expansion_after_colon: bool = False,
-) -> tuple[WordPieceWithSource, ...]: ...
+) -> tuple[WordPieceWithSource, ...]:
+    """Quotes in `word` are literal characters.
+
+    Raises `WordParseError` with `input` set to `word`.
+    """
+
 def parse_parameter(
     word: str,
     *,
@@ -177,7 +194,12 @@ def parse_parameter(
     sh_mode: bool = False,
     tilde_expansion_at_word_start: bool = True,
     tilde_expansion_after_colon: bool = False,
-) -> Parameter: ...
+) -> Parameter:
+    """`word` is the text inside a `${...}` reference.
+
+    Raises `WordParseError` with `input` set to `word`.
+    """
+
 def parse_brace_expansions(
     word: str,
     *,
@@ -186,4 +208,8 @@ def parse_brace_expansions(
     sh_mode: bool = False,
     tilde_expansion_at_word_start: bool = True,
     tilde_expansion_after_colon: bool = False,
-) -> tuple[BraceExpressionOrText, ...] | None: ...
+) -> tuple[BraceExpressionOrText, ...] | None:
+    """`None` when the word holds no expansion.
+
+    Raises `WordParseError` with `input` set to `word`.
+    """

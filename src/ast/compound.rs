@@ -15,47 +15,47 @@ use crate::value::{Conversion, FromRust, enum_node, from_rust_struct, node_enum,
 
 node_enum! {
     CompoundCommand {
-        /// `(( expr ))`
+        /// `(( expr ))`.
         Arithmetic {
             command: Py<ArithmeticCommand>
         },
-        /// `for (( init; cond; update )) do ... done`
+        /// `for (( init; cond; update )) do ... done`.
         ArithmeticForClause {
             command: Py<ArithmeticForClauseCommand>
         },
-        /// `{ ...; }`
+        /// `{ ...; }`.
         BraceGroup {
             command: Py<BraceGroupCommand>
         },
-        /// `( ... )`
+        /// `( ... )`.
         Subshell {
             command: Py<SubshellCommand>
         },
-        /// `for name in words; do ... done`
+        /// `for name in words; do ... done`.
         ForClause {
             command: Py<ForClauseCommand>
         },
-        /// `case word in ... esac`
+        /// `case word in ... esac`.
         CaseClause {
             command: Py<CaseClauseCommand>
         },
-        /// `if ...; then ...; fi`
+        /// `if ...; then ...; fi`.
         IfClause {
             command: Py<IfClauseCommand>
         },
-        /// `while ...; do ...; done`
+        /// `while ...; do ...; done`.
         WhileClause {
             command: Py<WhileOrUntilClauseCommand>
         },
-        /// `until ...; do ...; done`
+        /// `until ...; do ...; done`.
         UntilClause {
             command: Py<WhileOrUntilClauseCommand>
         },
-        /// `coproc [name] command`
+        /// `coproc [name] command`.
         Coprocess {
             command: Py<CoprocessCommand>
         },
-        /// `[[ expr ]]`
+        /// `[[ expr ]]`.
         ExtendedTest {
             command: Py<ExtendedTestExprCommand>
         },
@@ -63,22 +63,22 @@ node_enum! {
 }
 
 node_struct! {
-    /// `(( expr ))`
+    /// `(( expr ))`.
     ArithmeticCommand { expr: Py<UnexpandedArithmeticExpr>, loc: Py<SourceSpan> }
 }
 
 node_struct! {
-    /// `( list )`
+    /// `( list )`.
     SubshellCommand { list: Py<CompoundList>, loc: Py<SourceSpan> }
 }
 
 node_struct! {
-    /// `{ list; }`
+    /// `{ list; }`.
     BraceGroupCommand { list: Py<CompoundList>, loc: Py<SourceSpan> }
 }
 
 node_struct! {
-    /// `do list; done`
+    /// `do list; done`.
     DoGroupCommand { list: Py<CompoundList>, loc: Py<SourceSpan> }
 }
 

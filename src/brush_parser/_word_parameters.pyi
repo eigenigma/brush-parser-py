@@ -13,6 +13,8 @@ class ParameterTestType(_Node):
 class Parameter(_Node):
     @final
     class Positional(Parameter):
+        """`$N`, with `index` holding N and `$0` counting as 0."""
+
         __match_args__ = ("index",)
         def __new__(cls, index: int) -> Self: ...
         @property
@@ -34,6 +36,8 @@ class Parameter(_Node):
 
     @final
     class NamedWithIndex(Parameter):
+        """`name[index]`."""
+
         __match_args__ = ("name", "index")
         def __new__(cls, name: str, index: str) -> Self: ...
         @property
@@ -43,6 +47,8 @@ class Parameter(_Node):
 
     @final
     class NamedWithAllIndices(Parameter):
+        """`name[@]` or `name[*]`."""
+
         __match_args__ = ("name", "concatenate")
         def __new__(cls, name: str, concatenate: bool) -> Self: ...
         @property
@@ -54,6 +60,8 @@ class Parameter(_Node):
 class SpecialParameter(_Node):
     @final
     class AllPositionalParameters(SpecialParameter):
+        """`$@` or `$*`."""
+
         __match_args__ = ("concatenate",)
         def __new__(cls, concatenate: bool) -> Self: ...
         @property
@@ -61,31 +69,43 @@ class SpecialParameter(_Node):
 
     @final
     class PositionalParameterCount(SpecialParameter):
+        """`$#`."""
+
         __match_args__ = ()
         def __new__(cls) -> Self: ...
 
     @final
     class LastExitStatus(SpecialParameter):
+        """`$?`."""
+
         __match_args__ = ()
         def __new__(cls) -> Self: ...
 
     @final
     class CurrentOptionFlags(SpecialParameter):
+        """`$-`."""
+
         __match_args__ = ()
         def __new__(cls) -> Self: ...
 
     @final
     class ProcessId(SpecialParameter):
+        """`$$`."""
+
         __match_args__ = ()
         def __new__(cls) -> Self: ...
 
     @final
     class LastBackgroundProcessId(SpecialParameter):
+        """`$!`."""
+
         __match_args__ = ()
         def __new__(cls) -> Self: ...
 
     @final
     class ShellName(SpecialParameter):
+        """`$0`."""
+
         __match_args__ = ()
         def __new__(cls) -> Self: ...
 
@@ -98,18 +118,25 @@ class SubstringMatchKind(_Node):
 
 @disjoint_base
 class ParameterTransformOp(_Node):
+    """The `op` of a `${x@op}` transformation."""
     @final
     class CapitalizeInitial(ParameterTransformOp):
+        """`@u`."""
+
         __match_args__ = ()
         def __new__(cls) -> Self: ...
 
     @final
     class ExpandEscapeSequences(ParameterTransformOp):
+        """`@E`."""
+
         __match_args__ = ()
         def __new__(cls) -> Self: ...
 
     @final
     class PossiblyQuoteWithArraysExpanded(ParameterTransformOp):
+        """`@Q` on arrays / `@K`; `separate_words` is true for `@k`."""
+
         __match_args__ = ("separate_words",)
         def __new__(cls, separate_words: bool) -> Self: ...
         @property
@@ -117,30 +144,42 @@ class ParameterTransformOp(_Node):
 
     @final
     class PromptExpand(ParameterTransformOp):
+        """`@P`."""
+
         __match_args__ = ()
         def __new__(cls) -> Self: ...
 
     @final
     class Quoted(ParameterTransformOp):
+        """`@Q`."""
+
         __match_args__ = ()
         def __new__(cls) -> Self: ...
 
     @final
     class ToAssignmentLogic(ParameterTransformOp):
+        """`@A`."""
+
         __match_args__ = ()
         def __new__(cls) -> Self: ...
 
     @final
     class ToAttributeFlags(ParameterTransformOp):
+        """`@a`."""
+
         __match_args__ = ()
         def __new__(cls) -> Self: ...
 
     @final
     class ToLowerCase(ParameterTransformOp):
+        """`@L`."""
+
         __match_args__ = ()
         def __new__(cls) -> Self: ...
 
     @final
     class ToUpperCase(ParameterTransformOp):
+        """`@U`."""
+
         __match_args__ = ()
         def __new__(cls) -> Self: ...

@@ -14,8 +14,9 @@ node_struct! {
 }
 
 node_enum! {
-    /// `fd` is `None` unless the source spells a file descriptor out. Upstream records no
-    /// location for redirections.
+    /// `fd` is `None` unless the source spells a file descriptor out.
+    ///
+    /// Upstream records no location for redirections.
     IoRedirect {
         File {
             fd: Option<i32>,
@@ -30,7 +31,7 @@ node_enum! {
             fd: Option<i32>,
             word: Py<Word>
         },
-        /// `&>` or `&>>`
+        /// `&>` or `&>>`.
         OutputAndError {
             target: Py<Word>,
             append: bool
@@ -69,8 +70,10 @@ node_enum! {
             kind: Py<ProcessSubstitutionKind>,
             command: Py<SubshellCommand>
         },
-        /// A word that expands to a filename, a descriptor, or a descriptor followed by
-        /// `-` to close it.
+        /// A word that expands.
+        ///
+        /// To a filename, a descriptor, or a descriptor followed by `-`
+        /// to close it.
         Duplicate {
             word: Py<Word>
         },
@@ -78,8 +81,10 @@ node_enum! {
 }
 
 node_struct! {
-    /// `remove_tabs` is true for `<<-`; `requires_expansion` is true when `here_end` is
-    /// unquoted, so the body undergoes expansion.
+    /// `remove_tabs` is true for `<<-`.
+    ///
+    /// `requires_expansion` is true when `here_end` is unquoted, so the body
+    /// undergoes expansion.
     IoHereDocument {
         remove_tabs: bool,
         requires_expansion: bool,

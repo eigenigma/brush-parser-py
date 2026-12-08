@@ -12,6 +12,8 @@ from ._source import SourceSpan
 class Command(_Node):
     @final
     class Simple(Command):
+        """An external program, builtin, function or similar."""
+
         __match_args__ = ("command",)
         def __new__(cls, command: SimpleCommand) -> Self: ...
         @property
@@ -53,6 +55,8 @@ class SimpleCommand(_Node):
 
 @final
 class CommandPrefix(_Node):
+    """Items before the command name: assignments and redirections."""
+
     __match_args__ = ("items",)
     def __new__(cls, items: tuple[CommandPrefixOrSuffixItem, ...]) -> Self: ...
     @property
@@ -60,6 +64,8 @@ class CommandPrefix(_Node):
 
 @final
 class CommandSuffix(_Node):
+    """Items after the command name: arguments, declarations and redirections."""
+
     __match_args__ = ("items",)
     def __new__(cls, items: tuple[CommandPrefixOrSuffixItem, ...]) -> Self: ...
     @property
@@ -88,6 +94,8 @@ class CommandPrefixOrSuffixItem(_Node):
 
     @final
     class AssignmentWord(CommandPrefixOrSuffixItem):
+        """An assignment paired with the source word it parses from."""
+
         __match_args__ = ("assignment", "word")
         def __new__(cls, assignment: Assignment, word: Word) -> Self: ...
         @property
@@ -132,6 +140,8 @@ class AssignmentName(_Node):
 
     @final
     class ArrayElementName(AssignmentName):
+        """`index` is the unexpanded index expression."""
+
         __match_args__ = ("name", "index")
         def __new__(cls, name: str, index: str) -> Self: ...
         @property
@@ -150,6 +160,11 @@ class AssignmentValue(_Node):
 
     @final
     class Array(AssignmentValue):
+        """`elements` holds `(key, word)` pairs.
+
+        `key` is `None` for positional elements.
+        """
+
         __match_args__ = ("elements",)
         def __new__(cls, elements: tuple[tuple[Word | None, Word], ...]) -> Self: ...
         @property

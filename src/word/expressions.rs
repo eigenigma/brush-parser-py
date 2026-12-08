@@ -9,6 +9,7 @@ use crate::word::parameters::{
 
 node_enum! {
     /// Defaults, messages, patterns and replacements are unexpanded text.
+    ///
     /// Every variant that names a parameter also carries `indirect`, true for
     /// the `${!x...}` forms.
     ParameterExpr {

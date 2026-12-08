@@ -45,8 +45,11 @@ class AndOrList(_Node):
 
 @disjoint_base
 class AndOr(_Node):
+    """An operator and the pipeline that follows it."""
     @final
     class And(AndOr):
+        """`&&`."""
+
         __match_args__ = ("pipeline",)
         def __new__(cls, pipeline: Pipeline) -> Self: ...
         @property
@@ -54,6 +57,8 @@ class AndOr(_Node):
 
     @final
     class Or(AndOr):
+        """`||`."""
+
         __match_args__ = ("pipeline",)
         def __new__(cls, pipeline: Pipeline) -> Self: ...
         @property
@@ -63,6 +68,8 @@ class AndOr(_Node):
 class PipelineTimed(_Node):
     @final
     class Timed(PipelineTimed):
+        """`time`."""
+
         __match_args__ = ("loc",)
         def __new__(cls, loc: SourceSpan) -> Self: ...
         @property
@@ -70,6 +77,8 @@ class PipelineTimed(_Node):
 
     @final
     class TimedWithPosixOutput(PipelineTimed):
+        """`time -p`."""
+
         __match_args__ = ("loc",)
         def __new__(cls, loc: SourceSpan) -> Self: ...
         @property
@@ -77,6 +86,8 @@ class PipelineTimed(_Node):
 
 @final
 class Pipeline(_Node):
+    """`bang` is true for a leading `!`, which negates the exit status."""
+
     __match_args__ = ("timed", "bang", "seq")
     def __new__(
         cls, timed: PipelineTimed | None, bang: bool, seq: tuple[Command, ...]

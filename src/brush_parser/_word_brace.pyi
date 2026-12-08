@@ -8,6 +8,8 @@ from ._node import _Node
 class BraceExpressionOrText(_Node):
     @final
     class Expr(BraceExpressionOrText):
+        """`{...}`, holding the comma-separated members."""
+
         __match_args__ = ("members",)
         def __new__(cls, members: tuple[BraceExpressionMember, ...]) -> Self: ...
         @property
@@ -24,6 +26,8 @@ class BraceExpressionOrText(_Node):
 class BraceExpressionMember(_Node):
     @final
     class NumberSequence(BraceExpressionMember):
+        """`{start..end..increment}` over integers, `end` inclusive."""
+
         __match_args__ = ("start", "end", "increment", "zero_padded_width")
         def __new__(
             cls, start: int, end: int, increment: int, zero_padded_width: int | None
@@ -39,6 +43,8 @@ class BraceExpressionMember(_Node):
 
     @final
     class CharSequence(BraceExpressionMember):
+        """`{start..end..increment}` over single characters, `end` inclusive."""
+
         __match_args__ = ("start", "end", "increment")
         def __new__(cls, start: str, end: str, increment: int) -> Self: ...
         @property
@@ -50,6 +56,8 @@ class BraceExpressionMember(_Node):
 
     @final
     class Child(BraceExpressionMember):
+        """One comma-separated member, itself text and nested expressions."""
+
         __match_args__ = ("items",)
         def __new__(cls, items: tuple[BraceExpressionOrText, ...]) -> Self: ...
         @property

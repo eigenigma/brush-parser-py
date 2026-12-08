@@ -8,6 +8,8 @@ from ._source import SourceSpan
 
 @final
 class ForClauseCommand(_Node):
+    """`for name [in words]; do ...; done`. `values` is `None` when `in` is absent."""
+
     __match_args__ = ("variable_name", "values", "body", "loc")
     def __new__(
         cls,
@@ -27,6 +29,8 @@ class ForClauseCommand(_Node):
 
 @final
 class ArithmeticForClauseCommand(_Node):
+    """`for (( initializer; condition; updater )); do ...; done`."""
+
     __match_args__ = ("initializer", "condition", "updater", "body", "loc")
     def __new__(
         cls,
@@ -49,6 +53,8 @@ class ArithmeticForClauseCommand(_Node):
 
 @final
 class CaseClauseCommand(_Node):
+    """`case value in cases esac`."""
+
     __match_args__ = ("value", "cases", "loc")
     def __new__(
         cls, value: Word, cases: tuple[CaseItem, ...], loc: SourceSpan
@@ -62,6 +68,8 @@ class CaseClauseCommand(_Node):
 
 @final
 class CaseItem(_Node):
+    """One `patterns) cmd ;;` branch of a case clause."""
+
     __match_args__ = ("patterns", "cmd", "post_action", "loc")
     def __new__(
         cls,
@@ -87,6 +95,8 @@ class CaseItemPostAction(_Node):
 
 @final
 class IfClauseCommand(_Node):
+    """`if condition; then ...; [elses] fi`."""
+
     __match_args__ = ("condition", "then", "elses", "loc")
     def __new__(
         cls,
@@ -106,6 +116,8 @@ class IfClauseCommand(_Node):
 
 @final
 class ElseClause(_Node):
+    """`elif condition; then body`, or `else body` when `condition` is `None`."""
+
     __match_args__ = ("condition", "body")
     def __new__(cls, condition: CompoundList | None, body: CompoundList) -> Self: ...
     @property

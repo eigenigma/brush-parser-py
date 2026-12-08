@@ -23,8 +23,10 @@ use crate::word::pieces::WordPieceWithSource;
 /// Exact, because `Cargo.toml` pins `brush-parser` with `=`.
 pub const BRUSH_PARSER_VERSION: &str = "0.5.0";
 
-/// Raises `ParseError`. The keyword options mirror upstream `ParserOptions`
-/// and its defaults, as they do on every entry point here.
+/// Raises `ParseError`.
+///
+/// The keyword options mirror upstream `ParserOptions` and its defaults,
+/// as they do on every entry point here.
 #[pyfunction]
 #[pyo3(signature = (
     text,
@@ -62,8 +64,10 @@ fn parse_program(
     }
 }
 
-/// Piece offsets are char indices into `word`. Raises `WordParseError` with
-/// `input` set to `word`. Upstream caches the last 64 results globally.
+/// Piece offsets are char indices into `word`.
+///
+/// Raises `WordParseError` with `input` set to `word`. Upstream caches the
+/// last 64 results globally.
 #[pyfunction]
 #[pyo3(signature = (
     word,
@@ -94,8 +98,9 @@ fn parse_word(
     convert_word(py, word, parsed)
 }
 
-/// Quotes in `word` are literal characters. Raises `WordParseError` with
-/// `input` set to `word`.
+/// Quotes in `word` are literal characters.
+///
+/// Raises `WordParseError` with `input` set to `word`.
 #[pyfunction]
 #[pyo3(signature = (
     word,
@@ -126,8 +131,9 @@ fn parse_heredoc(
     convert_word(py, word, parsed)
 }
 
-/// `word` is the text inside a `${...}` reference. Raises `WordParseError`
-/// with `input` set to `word`.
+/// `word` is the text inside a `${...}` reference.
+///
+/// Raises `WordParseError` with `input` set to `word`.
 #[pyfunction]
 #[pyo3(signature = (
     word,
@@ -158,8 +164,9 @@ fn parse_parameter(
     convert_word(py, word, parsed)
 }
 
-/// `None` when the word holds no expansion. Raises `WordParseError` with
-/// `input` set to `word`.
+/// `None` when the word holds no expansion.
+///
+/// Raises `WordParseError` with `input` set to `word`.
 #[pyfunction]
 #[pyo3(signature = (
     word,

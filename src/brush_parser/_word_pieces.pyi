@@ -8,6 +8,11 @@ from ._word_expressions import ParameterExpr
 
 @final
 class WordPieceWithSource(_Node):
+    """Char offsets into the whole string handed to the word parser.
+
+    `start` and `end` are for nested pieces too; `end` exclusive.
+    """
+
     __match_args__ = ("piece", "start", "end")
     def __new__(cls, piece: WordPiece, start: int, end: int) -> Self: ...
     @property
@@ -21,6 +26,8 @@ class WordPieceWithSource(_Node):
 class WordPiece(_Node):
     @final
     class Text(WordPiece):
+        """Unquoted and unescaped."""
+
         __match_args__ = ("text",)
         def __new__(cls, text: str) -> Self: ...
         @property
@@ -28,6 +35,8 @@ class WordPiece(_Node):
 
     @final
     class SingleQuotedText(WordPiece):
+        """`'...'`, quotes excluded."""
+
         __match_args__ = ("text",)
         def __new__(cls, text: str) -> Self: ...
         @property
@@ -35,6 +44,8 @@ class WordPiece(_Node):
 
     @final
     class AnsiCQuotedText(WordPiece):
+        """`$'...'`, quotes excluded."""
+
         __match_args__ = ("text",)
         def __new__(cls, text: str) -> Self: ...
         @property
@@ -42,6 +53,8 @@ class WordPiece(_Node):
 
     @final
     class DoubleQuotedSequence(WordPiece):
+        """`"..."`, quotes excluded."""
+
         __match_args__ = ("pieces",)
         def __new__(cls, pieces: tuple[WordPieceWithSource, ...]) -> Self: ...
         @property
@@ -49,6 +62,8 @@ class WordPiece(_Node):
 
     @final
     class GettextDoubleQuotedSequence(WordPiece):
+        """`$"..."`, quotes excluded."""
+
         __match_args__ = ("pieces",)
         def __new__(cls, pieces: tuple[WordPieceWithSource, ...]) -> Self: ...
         @property
@@ -70,6 +85,8 @@ class WordPiece(_Node):
 
     @final
     class CommandSubstitution(WordPiece):
+        """`$(...)`, holding the command text unparsed."""
+
         __match_args__ = ("command",)
         def __new__(cls, command: str) -> Self: ...
         @property
@@ -77,6 +94,8 @@ class WordPiece(_Node):
 
     @final
     class BackquotedCommandSubstitution(WordPiece):
+        """`` `...` ``, holding the command text unparsed."""
+
         __match_args__ = ("command",)
         def __new__(cls, command: str) -> Self: ...
         @property
@@ -91,6 +110,8 @@ class WordPiece(_Node):
 
     @final
     class ArithmeticExpression(WordPiece):
+        """`$((...))`."""
+
         __match_args__ = ("expr",)
         def __new__(cls, expr: UnexpandedArithmeticExpr) -> Self: ...
         @property
@@ -100,11 +121,15 @@ class WordPiece(_Node):
 class TildeExpr(_Node):
     @final
     class Home(TildeExpr):
+        """`~`."""
+
         __match_args__ = ()
         def __new__(cls) -> Self: ...
 
     @final
     class UserHome(TildeExpr):
+        """`~user`."""
+
         __match_args__ = ("user",)
         def __new__(cls, user: str) -> Self: ...
         @property
@@ -112,16 +137,22 @@ class TildeExpr(_Node):
 
     @final
     class WorkingDir(TildeExpr):
+        """`~+`."""
+
         __match_args__ = ()
         def __new__(cls) -> Self: ...
 
     @final
     class OldWorkingDir(TildeExpr):
+        """`~-`."""
+
         __match_args__ = ()
         def __new__(cls) -> Self: ...
 
     @final
     class NthDirFromTopOfDirStack(TildeExpr):
+        """`~+N` or `~N`."""
+
         __match_args__ = ("n", "plus_used")
         def __new__(cls, n: int, plus_used: bool) -> Self: ...
         @property
@@ -131,6 +162,8 @@ class TildeExpr(_Node):
 
     @final
     class NthDirFromBottomOfDirStack(TildeExpr):
+        """`~-N`."""
+
         __match_args__ = ("n",)
         def __new__(cls, n: int) -> Self: ...
         @property

@@ -36,11 +36,11 @@ node_struct! {
 node_enum! {
     /// An operator and the pipeline that follows it.
     AndOr {
-        /// `&&`
+        /// `&&`.
         And {
             pipeline: Py<Pipeline>
         },
-        /// `||`
+        /// `||`.
         Or {
             pipeline: Py<Pipeline>
         },
@@ -49,11 +49,11 @@ node_enum! {
 
 node_enum! {
     PipelineTimed {
-        /// `time`
+        /// `time`.
         Timed {
             loc: Py<SourceSpan>
         },
-        /// `time -p`
+        /// `time -p`.
         TimedWithPosixOutput {
             loc: Py<SourceSpan>
         },

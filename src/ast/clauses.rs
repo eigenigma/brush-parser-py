@@ -18,7 +18,7 @@ node_struct! {
 }
 
 node_struct! {
-    /// `for (( initializer; condition; updater )); do ...; done`
+    /// `for (( initializer; condition; updater )); do ...; done`.
     ArithmeticForClauseCommand {
         initializer: Option<Py<UnexpandedArithmeticExpr>>,
         condition: Option<Py<UnexpandedArithmeticExpr>>,
@@ -29,7 +29,7 @@ node_struct! {
 }
 
 node_struct! {
-    /// `case value in cases esac`
+    /// `case value in cases esac`.
     CaseClauseCommand { value: Py<Word>, cases: Seq<CaseItem>, loc: Py<SourceSpan> }
 }
 
@@ -55,7 +55,7 @@ unit_enum! {
 }
 
 node_struct! {
-    /// `if condition; then ...; [elses] fi`
+    /// `if condition; then ...; [elses] fi`.
     IfClauseCommand {
         condition: Py<CompoundList>,
         then: Py<CompoundList>,

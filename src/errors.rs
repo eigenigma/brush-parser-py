@@ -9,9 +9,10 @@ create_exception!(
     brush_parser._core,
     ParseError,
     PyValueError,
-    "A program failed to parse. `position` is the `SourcePosition` the error \
-     was detected near, or `None` when it was detected at the end of the input \
-     or the tokenizer had no position to report."
+    "A program failed to parse.\n\n\
+     `position` is the `SourcePosition` the error was detected near, or\n\
+     `None` when it was detected at the end of the input or the tokenizer\n\
+     had no position to report."
 );
 
 create_exception!(

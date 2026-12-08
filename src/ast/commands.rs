@@ -104,7 +104,9 @@ node_enum! {
         Scalar {
             word: Py<Word>
         },
-        /// `elements` holds `(key, word)` pairs; `key` is `None` for positional elements.
+        /// `elements` holds `(key, word)` pairs.
+        ///
+        /// `key` is `None` for positional elements.
         Array {
             elements: ArrayElements
         },

@@ -9,36 +9,36 @@ use crate::value::{
 };
 
 node_struct! {
-    /// `[[ expr ]]`
+    /// `[[ expr ]]`.
     ExtendedTestExprCommand { expr: Py<ExtendedTestExpr>, loc: Py<SourceSpan> }
 }
 
 node_enum! {
     ExtendedTestExpr {
-        /// `left && right`
+        /// `left && right`.
         And {
             left: Py<ExtendedTestExpr>,
             right: Py<ExtendedTestExpr>
         },
-        /// `left || right`
+        /// `left || right`.
         Or {
             left: Py<ExtendedTestExpr>,
             right: Py<ExtendedTestExpr>
         },
-        /// `! expr`
+        /// `! expr`.
         Not {
             expr: Py<ExtendedTestExpr>
         },
-        /// `( expr )`
+        /// `( expr )`.
         Parenthesized {
             expr: Py<ExtendedTestExpr>
         },
-        /// `predicate operand`
+        /// `predicate operand`.
         UnaryTest {
             predicate: Py<UnaryPredicate>,
             operand: Py<Word>
         },
-        /// `left predicate right`
+        /// `left predicate right`.
         BinaryTest {
             predicate: Py<BinaryPredicate>,
             left: Py<Word>,

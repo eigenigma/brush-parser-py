@@ -46,17 +46,17 @@ node_enum! {
             /// True for `*`, false for `@`.
             concatenate: bool
         },
-        /// `$#`
+        /// `$#`.
         PositionalParameterCount {},
-        /// `$?`
+        /// `$?`.
         LastExitStatus {},
-        /// `$-`
+        /// `$-`.
         CurrentOptionFlags {},
-        /// `$$`
+        /// `$$`.
         ProcessId {},
-        /// `$!`
+        /// `$!`.
         LastBackgroundProcessId {},
-        /// `$0`
+        /// `$0`.
         ShellName {},
     }
 }
@@ -77,25 +77,25 @@ unit_enum! {
 node_enum! {
     /// The `op` of a `${x@op}` transformation.
     ParameterTransformOp {
-        /// `@u`
+        /// `@u`.
         CapitalizeInitial {},
-        /// `@E`
+        /// `@E`.
         ExpandEscapeSequences {},
         /// `@Q` on arrays / `@K`; `separate_words` is true for `@k`.
         PossiblyQuoteWithArraysExpanded {
             separate_words: bool
         },
-        /// `@P`
+        /// `@P`.
         PromptExpand {},
-        /// `@Q`
+        /// `@Q`.
         Quoted {},
-        /// `@A`
+        /// `@A`.
         ToAssignmentLogic {},
-        /// `@a`
+        /// `@a`.
         ToAttributeFlags {},
-        /// `@L`
+        /// `@L`.
         ToLowerCase {},
-        /// `@U`
+        /// `@U`.
         ToUpperCase {},
     }
 }

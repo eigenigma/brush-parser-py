@@ -16,6 +16,10 @@ class RedirectList(_Node):
 
 @disjoint_base
 class IoRedirect(_Node):
+    """`fd` is `None` unless the source spells a file descriptor out.
+
+    Upstream records no location for redirections.
+    """
     @final
     class File(IoRedirect):
         __match_args__ = ("fd", "kind", "target")
@@ -49,6 +53,8 @@ class IoRedirect(_Node):
 
     @final
     class OutputAndError(IoRedirect):
+        """`&>` or `&>>`."""
+
         __match_args__ = ("target", "append")
         def __new__(cls, target: Word, append: bool) -> Self: ...
         @property
@@ -95,6 +101,12 @@ class IoFileRedirectTarget(_Node):
 
     @final
     class Duplicate(IoFileRedirectTarget):
+        """A word that expands.
+
+        To a filename, a descriptor, or a descriptor followed by `-`
+        to close it.
+        """
+
         __match_args__ = ("word",)
         def __new__(cls, word: Word) -> Self: ...
         @property
@@ -102,6 +114,12 @@ class IoFileRedirectTarget(_Node):
 
 @final
 class IoHereDocument(_Node):
+    """`remove_tabs` is true for `<<-`.
+
+    `requires_expansion` is true when `here_end` is unquoted, so the body
+    undergoes expansion.
+    """
+
     __match_args__ = ("remove_tabs", "requires_expansion", "here_end", "doc")
     def __new__(
         cls, remove_tabs: bool, requires_expansion: bool, here_end: Word, doc: Word

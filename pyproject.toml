@@ -118,6 +118,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
+"*.pyi" = ["PYI021"]
 "tests/*.py" = [
     "ANN001", # Missing type annotation for function argument
     "ANN201", # Missing return type annotation for public function
