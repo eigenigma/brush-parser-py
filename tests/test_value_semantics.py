@@ -11,7 +11,7 @@ from brush_parser import _core as core
 from tests._helpers import compound, first_command, pipeline, simple, word
 
 NODES = [
-    core.parse_program('a=(1 [k]=v); echo "héllo $x" | wc'),
+    core.parse_program('a=(1 [k]=v); echo "h\u00e9llo $x" | wc'),
     core.parse_word('~bob/"$x"')[0],
     core.parse_parameter("x[1]"),
     compound("[[ -n x ]]", core.CompoundCommand.ExtendedTest),
@@ -136,3 +136,19 @@ def test_pieces_are_tuples_of_frozen_nodes():
         setattr(pieces[0], attribute, 3)
     with pytest.raises(TypeError):
         hash(pieces[0])
+
+
+ITEM = core.CommandPrefixOrSuffixItem.Word(core.Word("a", None))
+
+
+@pytest.mark.parametrize("items", [(ITEM,), [ITEM]], ids=["tuple", "list"])
+def test_sequence_fields_store_a_sequence_as_one_tuple(items):
+    suffix = core.CommandSuffix(items)
+    assert suffix.items == (ITEM,)
+    assert suffix.items is suffix.items
+
+
+@pytest.mark.parametrize("items", [[1], "ab", 5])
+def test_sequence_fields_reject_other_values(items):
+    with pytest.raises(TypeError):
+        core.CommandSuffix(items)
