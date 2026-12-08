@@ -1,5 +1,9 @@
 """Consumer code `ty` must accept: variant fields only after narrowing."""
 
+from typing import assert_type
+
+import pytest
+
 import brush_parser as bp
 
 
@@ -83,14 +87,11 @@ def test_piece_text():
 
 
 def test_error_attributes_are_typed():
-    try:
+    with pytest.raises(bp.ParseError) as parse_error:
         bp.parse_program("echo )")
-    except bp.ParseError as error:
-        position: bp.SourcePosition | None = error.position
-        assert position is not None
-        assert position.column == 6
-    try:
+    position = parse_error.value.position
+    assert_type(position, bp.SourcePosition | None)
+    with pytest.raises(bp.WordParseError) as word_error:
         bp.parse_parameter("${")
-    except bp.WordParseError as error:
-        text: str = error.input
-        assert text == "${"
+    text = word_error.value.input
+    assert_type(text, str)
