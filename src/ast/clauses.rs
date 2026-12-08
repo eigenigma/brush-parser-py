@@ -4,8 +4,10 @@ use pyo3::prelude::*;
 use crate::ast::compound::DoGroupCommand;
 use crate::ast::lists::CompoundList;
 use crate::ast::words::{UnexpandedArithmeticExpr, Word};
+use crate::convert::{from_rust_struct, from_rust_unit_enum};
+use crate::node::{node_struct, unit_enum};
+use crate::seq::Seq;
 use crate::source::SourceSpan;
-use crate::value::{Seq, from_rust_struct, from_rust_unit_enum, node_struct, unit_enum};
 
 node_struct! {
     /// `for name [in words]; do ...; done`. `values` is `None` when `in` is absent.

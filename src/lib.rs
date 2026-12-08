@@ -2,11 +2,13 @@
 //! upstream module with one class per upstream type.
 
 mod ast;
+mod convert;
 mod errors;
+mod node;
 mod offsets;
 mod options;
+mod seq;
 mod source;
-mod value;
 mod word;
 
 use std::io::BufReader;
@@ -15,7 +17,8 @@ use brush_parser::Parser;
 use pyo3::prelude::*;
 
 use crate::ast::lists::Program;
-use crate::value::{Conversion, FromRust, Seq};
+use crate::convert::{Conversion, FromRust};
+use crate::seq::Seq;
 use crate::word::brace::BraceExpressionOrText;
 use crate::word::parameters::Parameter;
 use crate::word::pieces::WordPieceWithSource;

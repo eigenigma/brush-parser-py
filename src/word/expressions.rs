@@ -2,7 +2,8 @@ use brush_parser::word as upstream;
 use pyo3::prelude::*;
 
 use crate::ast::words::UnexpandedArithmeticExpr;
-use crate::value::{Conversion, FromRust, enum_node, node_enum};
+use crate::convert::{Conversion, FromRust, enum_node};
+use crate::node::node_enum;
 use crate::word::parameters::{
     Parameter, ParameterTestType, ParameterTransformOp, SubstringMatchKind,
 };

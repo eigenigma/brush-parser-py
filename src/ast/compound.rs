@@ -10,8 +10,9 @@ use crate::ast::extended_test::ExtendedTestExprCommand;
 use crate::ast::lists::CompoundList;
 use crate::ast::redirects::RedirectList;
 use crate::ast::words::{UnexpandedArithmeticExpr, Word};
+use crate::convert::{Conversion, FromRust, enum_node, from_rust_struct};
+use crate::node::{node_enum, node_struct};
 use crate::source::SourceSpan;
-use crate::value::{Conversion, FromRust, enum_node, from_rust_struct, node_enum, node_struct};
 
 node_enum! {
     CompoundCommand {

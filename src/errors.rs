@@ -2,8 +2,8 @@ use pyo3::create_exception;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 
+use crate::convert::{Conversion, FromRust};
 use crate::source::SourcePosition;
-use crate::value::{Conversion, FromRust};
 
 create_exception!(
     brush_parser._core,

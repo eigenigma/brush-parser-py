@@ -1,6 +1,7 @@
 use pyo3::prelude::*;
 
-use crate::value::{from_rust_struct, node_struct};
+use crate::convert::from_rust_struct;
+use crate::node::node_struct;
 
 node_struct! {
     /// `index` is a 0-based char index, converted from the byte offset upstream reports.

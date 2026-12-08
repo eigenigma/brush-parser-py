@@ -1,7 +1,8 @@
 use brush_parser::word as upstream;
 use pyo3::prelude::*;
 
-use crate::value::{Conversion, FromRust, enum_node, from_rust_unit_enum, node_enum, unit_enum};
+use crate::convert::{Conversion, FromRust, enum_node, from_rust_unit_enum};
+use crate::node::{node_enum, unit_enum};
 
 unit_enum! {
     ParameterTestType {

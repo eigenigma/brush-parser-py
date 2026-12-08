@@ -4,10 +4,9 @@ use pyo3::prelude::*;
 use crate::ast::commands::ProcessSubstitutionKind;
 use crate::ast::compound::SubshellCommand;
 use crate::ast::words::Word;
-use crate::value::{
-    Conversion, FromRust, Seq, enum_node, from_rust_struct, from_rust_unit_enum, node_enum,
-    node_struct, unit_enum,
-};
+use crate::convert::{Conversion, FromRust, enum_node, from_rust_struct, from_rust_unit_enum};
+use crate::node::{node_enum, node_struct, unit_enum};
+use crate::seq::Seq;
 
 node_struct! {
     RedirectList { items: Seq<IoRedirect> }

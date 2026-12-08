@@ -1,8 +1,9 @@
 use brush_parser::ast as upstream;
 use pyo3::prelude::*;
 
+use crate::convert::from_rust_struct;
+use crate::node::node_struct;
 use crate::source::SourceSpan;
-use crate::value::{from_rust_struct, node_struct};
 
 node_struct! {
     /// A word exactly as the tokenizer produced it, unexpanded.

@@ -1,7 +1,9 @@
 use brush_parser::word as upstream;
 use pyo3::prelude::*;
 
-use crate::value::{Conversion, FromRust, Seq, enum_node, node_enum};
+use crate::convert::{Conversion, FromRust, enum_node};
+use crate::node::node_enum;
+use crate::seq::Seq;
 
 node_enum! {
     BraceExpressionOrText {

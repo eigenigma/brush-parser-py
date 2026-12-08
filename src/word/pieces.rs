@@ -2,9 +2,9 @@ use brush_parser::word as upstream;
 use pyo3::prelude::*;
 
 use crate::ast::words::UnexpandedArithmeticExpr;
-use crate::value::{
-    Conversion, FromRust, Seq, enum_node, from_rust_struct, node_enum, node_struct,
-};
+use crate::convert::{Conversion, FromRust, enum_node, from_rust_struct};
+use crate::node::{node_enum, node_struct};
+use crate::seq::Seq;
 use crate::word::expressions::ParameterExpr;
 
 node_struct! {
