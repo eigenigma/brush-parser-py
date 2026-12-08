@@ -52,10 +52,14 @@ the binding keeps the upstream pin and is a patch release.
 ### Fixed
 
 - Type stubs mark variant bases as disjoint, improving type narrowing for
-  pattern matching. Existing runtime docstrings are also visible in editors.
+  pattern matching.
 
 ### Added
 
+- Docstrings on the module, every parse function, every class and every enum
+  variant, readable through `help()` and shown by editors from the type
+  stubs, which carry the same text, including what each parser option
+  changes.
 - `BraceExpressionMember.NumberSequence.zero_padded_width`: the width each
   member is zero-padded to, or `None`. Upstream sets it when either bound is
   written with a leading zero, to the length of the longer bound as written.
