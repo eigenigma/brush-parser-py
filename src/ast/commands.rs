@@ -1,14 +1,10 @@
-use std::convert::Infallible;
-
 use brush_parser::ast as upstream;
-use pyo3::Borrowed;
 use pyo3::prelude::*;
-use pyo3::types::PyTuple;
 
 use crate::ast::compound::{CompoundCommand, FunctionDefinition, SubshellCommand};
 use crate::ast::redirects::{IoRedirect, RedirectList};
 use crate::ast::words::Word;
-use crate::convert::{Conversion, FromRust, from_rust_enum, from_rust_struct, from_rust_unit_enum};
+use crate::convert::{from_rust_enum, from_rust_struct};
 use crate::node::{node_enum, node_struct, unit_enum};
 use crate::seq::Seq;
 use crate::source::SourceSpan;
@@ -39,16 +35,16 @@ node_struct! {
 
 node_struct! {
     /// Items before the command name: assignments and redirections.
-    CommandPrefix { items: Seq<CommandPrefixOrSuffixItem> }
+    CommandPrefix { items: Seq<Py<CommandPrefixOrSuffixItem>> }
 }
 
 node_struct! {
     /// Items after the command name: arguments, declarations and redirections.
-    CommandSuffix { items: Seq<CommandPrefixOrSuffixItem> }
+    CommandSuffix { items: Seq<Py<CommandPrefixOrSuffixItem>> }
 }
 
 unit_enum! {
-    ProcessSubstitutionKind {
+    upstream::ProcessSubstitutionKind => ProcessSubstitutionKind {
         /// `<(...)`
         Read,
         /// `>(...)`
@@ -107,7 +103,7 @@ node_enum! {
         ///
         /// `key` is `None` for positional elements.
         Array {
-            elements: ArrayElements
+            elements: Seq<(Option<Py<Word>>, Py<Word>)>
         },
     }
 }
@@ -118,17 +114,11 @@ from_rust_enum!(upstream::Command => Command {
     Function(definition),
 });
 
-from_rust_struct!(upstream::SimpleCommand => SimpleCommand, value {
-    prefix: value.prefix,
-    word_or_name: value.word_or_name,
-    suffix: value.suffix,
-});
+from_rust_struct!(upstream::SimpleCommand => SimpleCommand { prefix, word_or_name, suffix });
 
-from_rust_struct!(upstream::CommandPrefix => CommandPrefix, value { items: value.0 });
+from_rust_struct!(upstream::CommandPrefix => CommandPrefix, |cx, upstream::CommandPrefix(items)| { items: items });
 
-from_rust_struct!(upstream::CommandSuffix => CommandSuffix, value { items: value.0 });
-
-from_rust_unit_enum!(upstream::ProcessSubstitutionKind => ProcessSubstitutionKind { Read, Write });
+from_rust_struct!(upstream::CommandSuffix => CommandSuffix, |cx, upstream::CommandSuffix(items)| { items: items });
 
 from_rust_enum!(upstream::CommandPrefixOrSuffixItem => CommandPrefixOrSuffixItem {
     IoRedirect(redirect),
@@ -137,76 +127,12 @@ from_rust_enum!(upstream::CommandPrefixOrSuffixItem => CommandPrefixOrSuffixItem
     ProcessSubstitution(kind, command),
 });
 
-from_rust_struct!(upstream::Assignment => Assignment, value {
-    name: value.name,
-    value: value.value,
-    append: value.append,
-    loc: value.loc,
-});
+from_rust_struct!(upstream::Assignment => Assignment { name, value, append, loc });
 
 from_rust_enum!(upstream::AssignmentName => AssignmentName {
     VariableName(name),
     ArrayElementName(name, index),
 });
-
-type ArrayElement = (Option<Py<Word>>, Py<Word>);
-
-/// A Python tuple of `(Word | None, Word)` pairs. Extraction from Python checks each pair's
-/// arity and element classes.
-pub struct ArrayElements(Py<PyTuple>);
-
-impl ArrayElements {
-    fn from_pairs(py: Python<'_>, pairs: Vec<ArrayElement>) -> PyResult<Self> {
-        Ok(Self(PyTuple::new(py, pairs)?.unbind()))
-    }
-}
-
-impl FromRust<Vec<(Option<upstream::Word>, upstream::Word)>> for ArrayElements {
-    fn from_rust(
-        cx: &Conversion<'_, '_>,
-        value: &Vec<(Option<upstream::Word>, upstream::Word)>,
-    ) -> PyResult<Self> {
-        let pairs = value
-            .iter()
-            .map(|(key, word)| {
-                Ok((
-                    FromRust::from_rust(cx, key)?,
-                    FromRust::from_rust(cx, word)?,
-                ))
-            })
-            .collect::<PyResult<Vec<ArrayElement>>>()?;
-        Self::from_pairs(cx.py(), pairs)
-    }
-}
-
-impl<'a, 'py> FromPyObject<'a, 'py> for ArrayElements {
-    type Error = PyErr;
-
-    fn extract(obj: Borrowed<'a, 'py, PyAny>) -> PyResult<Self> {
-        let pairs: Vec<ArrayElement> = obj.extract()?;
-        Self::from_pairs(obj.py(), pairs)
-    }
-}
-
-impl<'py> IntoPyObject<'py> for ArrayElements {
-    type Target = PyTuple;
-    type Output = Bound<'py, PyTuple>;
-    type Error = Infallible;
-
-    fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-        Ok(self.0.into_bound(py))
-    }
-}
-
-impl<'a, 'py> IntoPyObject<'py> for &'a ArrayElements {
-    type Target = PyTuple;
-    type Output = Borrowed<'a, 'py, PyTuple>;
-    type Error = Infallible;
-
-    fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-        Ok(self.0.bind_borrowed(py))
-    }
-}
 
 from_rust_enum!(upstream::AssignmentValue => AssignmentValue {
     Scalar(word),

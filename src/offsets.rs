@@ -2,7 +2,8 @@ use std::fmt;
 
 /// Translates UTF-8 byte offsets of one text into char indices. Holds one
 /// entry per multi-byte char, so ASCII text holds none.
-pub struct CharOffsets {
+pub struct CharOffsets<'text> {
+    text: &'text str,
     multibyte: Vec<MultiByteChar>,
 }
 
@@ -30,8 +31,8 @@ impl fmt::Display for InvalidOffset {
     }
 }
 
-impl CharOffsets {
-    pub fn new(text: &str) -> Self {
+impl<'text> CharOffsets<'text> {
+    pub fn new(text: &'text str) -> Self {
         let multibyte = text
             .char_indices()
             .filter(|(_, ch)| ch.len_utf8() > 1)
@@ -43,16 +44,15 @@ impl CharOffsets {
                 })
             })
             .collect();
-        Self { multibyte }
+        Self { text, multibyte }
     }
 
-    /// `text` is the text this index was built from. The end of the text is a
-    /// valid offset and maps to the char count.
-    pub fn char_index(&self, text: &str, byte_offset: usize) -> Result<usize, InvalidOffset> {
-        if !text.is_char_boundary(byte_offset) {
+    /// The end of the text is a valid offset and maps to the char count.
+    pub fn char_index(&self, byte_offset: usize) -> Result<usize, InvalidOffset> {
+        if !self.text.is_char_boundary(byte_offset) {
             return Err(InvalidOffset {
                 byte_offset,
-                text_len: text.len(),
+                text_len: self.text.len(),
             });
         }
         let preceding = self.multibyte.partition_point(|ch| ch.start < byte_offset);
@@ -74,7 +74,7 @@ mod tests {
     const MIXED: &str = "a\u{e9}\u{65e5}\u{1f600}b";
 
     fn char_index(text: &str, byte_offset: usize) -> Result<usize, InvalidOffset> {
-        CharOffsets::new(text).char_index(text, byte_offset)
+        CharOffsets::new(text).char_index(byte_offset)
     }
 
     #[test]

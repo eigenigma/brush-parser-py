@@ -110,41 +110,19 @@ from_rust_enum!(upstream::CompoundCommand => CompoundCommand {
     ExtendedTest(command),
 });
 
-from_rust_struct!(upstream::ArithmeticCommand => ArithmeticCommand, value {
-    expr: value.expr,
-    loc: value.loc,
-});
+from_rust_struct!(upstream::ArithmeticCommand => ArithmeticCommand { expr, loc });
 
-from_rust_struct!(upstream::SubshellCommand => SubshellCommand, value {
-    list: value.list,
-    loc: value.loc,
-});
+from_rust_struct!(upstream::SubshellCommand => SubshellCommand { list, loc });
 
-from_rust_struct!(upstream::BraceGroupCommand => BraceGroupCommand, value {
-    list: value.list,
-    loc: value.loc,
-});
+from_rust_struct!(upstream::BraceGroupCommand => BraceGroupCommand { list, loc });
 
-from_rust_struct!(upstream::DoGroupCommand => DoGroupCommand, value {
-    list: value.list,
-    loc: value.loc,
-});
+from_rust_struct!(upstream::DoGroupCommand => DoGroupCommand { list, loc });
 
-from_rust_struct!(upstream::CoprocessCommand => CoprocessCommand, value {
-    name: value.name,
-    body: value.body,
-    loc: value.loc,
-});
+from_rust_struct!(upstream::CoprocessCommand => CoprocessCommand { name, body, loc });
 
-from_rust_struct!(upstream::FunctionDefinition => FunctionDefinition, value {
-    fname: value.fname,
-    body: value.body,
-});
+from_rust_struct!(upstream::FunctionDefinition => FunctionDefinition { fname, body });
 
-from_rust_struct!(upstream::FunctionBody => FunctionBody, value {
-    command: value.0,
-    redirects: value.1,
-});
+from_rust_struct!(upstream::FunctionBody => FunctionBody, |cx, upstream::FunctionBody(command, redirects)| { command: command, redirects: redirects });
 
 pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<CompoundCommand>()?;

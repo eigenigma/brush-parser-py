@@ -4,7 +4,7 @@ use pyo3::prelude::*;
 use crate::ast::compound::DoGroupCommand;
 use crate::ast::lists::CompoundList;
 use crate::ast::words::{UnexpandedArithmeticExpr, Word};
-use crate::convert::{from_rust_struct, from_rust_unit_enum};
+use crate::convert::from_rust_struct;
 use crate::node::{node_struct, unit_enum};
 use crate::seq::Seq;
 use crate::source::SourceSpan;
@@ -13,7 +13,7 @@ node_struct! {
     /// `for name [in words]; do ...; done`. `values` is `None` when `in` is absent.
     ForClauseCommand {
         variable_name: String,
-        values: Option<Seq<Word>>,
+        values: Option<Seq<Py<Word>>>,
         body: Py<DoGroupCommand>,
         loc: Py<SourceSpan>,
     }
@@ -32,13 +32,13 @@ node_struct! {
 
 node_struct! {
     /// `case value in cases esac`.
-    CaseClauseCommand { value: Py<Word>, cases: Seq<CaseItem>, loc: Py<SourceSpan> }
+    CaseClauseCommand { value: Py<Word>, cases: Seq<Py<CaseItem>>, loc: Py<SourceSpan> }
 }
 
 node_struct! {
     /// One `patterns) cmd ;;` branch of a case clause.
     CaseItem {
-        patterns: Seq<Word>,
+        patterns: Seq<Py<Word>>,
         cmd: Option<Py<CompoundList>>,
         post_action: Py<CaseItemPostAction>,
         loc: Option<Py<SourceSpan>>,
@@ -46,7 +46,7 @@ node_struct! {
 }
 
 unit_enum! {
-    CaseItemPostAction {
+    upstream::CaseItemPostAction => CaseItemPostAction {
         /// `;;`
         ExitCase,
         /// `;&`
@@ -61,7 +61,7 @@ node_struct! {
     IfClauseCommand {
         condition: Py<CompoundList>,
         then: Py<CompoundList>,
-        elses: Option<Seq<ElseClause>>,
+        elses: Option<Seq<Py<ElseClause>>>,
         loc: Py<SourceSpan>,
     }
 }
@@ -79,57 +79,19 @@ node_struct! {
     }
 }
 
-from_rust_struct!(upstream::ForClauseCommand => ForClauseCommand, value {
-    variable_name: value.variable_name,
-    values: value.values,
-    body: value.body,
-    loc: value.loc,
-});
+from_rust_struct!(upstream::ForClauseCommand => ForClauseCommand { variable_name, values, body, loc });
 
-from_rust_struct!(upstream::ArithmeticForClauseCommand => ArithmeticForClauseCommand, value {
-    initializer: value.initializer,
-    condition: value.condition,
-    updater: value.updater,
-    body: value.body,
-    loc: value.loc,
-});
+from_rust_struct!(upstream::ArithmeticForClauseCommand => ArithmeticForClauseCommand { initializer, condition, updater, body, loc });
 
-from_rust_struct!(upstream::CaseClauseCommand => CaseClauseCommand, value {
-    value: value.value,
-    cases: value.cases,
-    loc: value.loc,
-});
+from_rust_struct!(upstream::CaseClauseCommand => CaseClauseCommand { value, cases, loc });
 
-from_rust_struct!(upstream::CaseItem => CaseItem, value {
-    patterns: value.patterns,
-    cmd: value.cmd,
-    post_action: value.post_action,
-    loc: value.loc,
-});
+from_rust_struct!(upstream::CaseItem => CaseItem { patterns, cmd, post_action, loc });
 
-from_rust_unit_enum!(upstream::CaseItemPostAction => CaseItemPostAction {
-    ExitCase,
-    UnconditionallyExecuteNextCaseItem,
-    ContinueEvaluatingCases,
-});
+from_rust_struct!(upstream::IfClauseCommand => IfClauseCommand { condition, then, elses, loc });
 
-from_rust_struct!(upstream::IfClauseCommand => IfClauseCommand, value {
-    condition: value.condition,
-    then: value.then,
-    elses: value.elses,
-    loc: value.loc,
-});
+from_rust_struct!(upstream::ElseClause => ElseClause { condition, body });
 
-from_rust_struct!(upstream::ElseClause => ElseClause, value {
-    condition: value.condition,
-    body: value.body,
-});
-
-from_rust_struct!(upstream::WhileOrUntilClauseCommand => WhileOrUntilClauseCommand, value {
-    condition: value.0,
-    body: value.1,
-    loc: value.2,
-});
+from_rust_struct!(upstream::WhileOrUntilClauseCommand => WhileOrUntilClauseCommand, |cx, upstream::WhileOrUntilClauseCommand(condition, body, loc)| { condition: condition, body: body, loc: loc });
 
 pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<ForClauseCommand>()?;

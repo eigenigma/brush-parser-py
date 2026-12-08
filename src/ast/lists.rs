@@ -2,17 +2,17 @@ use brush_parser::ast as upstream;
 use pyo3::prelude::*;
 
 use crate::ast::commands::Command;
-use crate::convert::{from_rust_enum, from_rust_struct, from_rust_unit_enum};
+use crate::convert::{from_rust_enum, from_rust_struct};
 use crate::node::{node_enum, node_struct, unit_enum};
 use crate::seq::Seq;
 use crate::source::SourceSpan;
 
 node_struct! {
-    Program { complete_commands: Seq<CompoundList> }
+    Program { complete_commands: Seq<Py<CompoundList>> }
 }
 
 node_struct! {
-    CompoundList { items: Seq<CompoundListItem> }
+    CompoundList { items: Seq<Py<CompoundListItem>> }
 }
 
 node_struct! {
@@ -20,7 +20,7 @@ node_struct! {
 }
 
 unit_enum! {
-    SeparatorOperator {
+    upstream::SeparatorOperator => SeparatorOperator {
         /// `&`
         Async,
         /// `;` or a newline
@@ -29,7 +29,7 @@ unit_enum! {
 }
 
 node_struct! {
-    AndOrList { first: Py<Pipeline>, additional: Seq<AndOr> }
+    AndOrList { first: Py<Pipeline>, additional: Seq<Py<AndOr>> }
 }
 
 node_enum! {
@@ -61,26 +61,16 @@ node_enum! {
 
 node_struct! {
     /// `bang` is true for a leading `!`, which negates the exit status.
-    Pipeline { timed: Option<Py<PipelineTimed>>, bang: bool, seq: Seq<Command> }
+    Pipeline { timed: Option<Py<PipelineTimed>>, bang: bool, seq: Seq<Py<Command>> }
 }
 
-from_rust_struct!(upstream::Program => Program, value {
-    complete_commands: value.complete_commands,
-});
+from_rust_struct!(upstream::Program => Program { complete_commands });
 
-from_rust_struct!(upstream::CompoundList => CompoundList, value { items: value.0 });
+from_rust_struct!(upstream::CompoundList => CompoundList, |cx, upstream::CompoundList(items)| { items: items });
 
-from_rust_struct!(upstream::CompoundListItem => CompoundListItem, value {
-    list: value.0,
-    separator: value.1,
-});
+from_rust_struct!(upstream::CompoundListItem => CompoundListItem, |cx, upstream::CompoundListItem(list, separator)| { list: list, separator: separator });
 
-from_rust_unit_enum!(upstream::SeparatorOperator => SeparatorOperator { Async, Sequence });
-
-from_rust_struct!(upstream::AndOrList => AndOrList, value {
-    first: value.first,
-    additional: value.additional,
-});
+from_rust_struct!(upstream::AndOrList => AndOrList { first, additional });
 
 from_rust_enum!(upstream::AndOr => AndOr {
     And(pipeline),
@@ -92,11 +82,7 @@ from_rust_enum!(upstream::PipelineTimed => PipelineTimed {
     TimedWithPosixOutput(loc),
 });
 
-from_rust_struct!(upstream::Pipeline => Pipeline, value {
-    timed: value.timed,
-    bang: value.bang,
-    seq: value.seq,
-});
+from_rust_struct!(upstream::Pipeline => Pipeline { timed, bang, seq });
 
 pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<Program>()?;

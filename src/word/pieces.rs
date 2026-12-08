@@ -30,11 +30,11 @@ node_enum! {
         },
         /// `"..."`, quotes excluded.
         DoubleQuotedSequence {
-            pieces: Seq<WordPieceWithSource>
+            pieces: Seq<Py<WordPieceWithSource>>
         },
         /// `$"..."`, quotes excluded.
         GettextDoubleQuotedSequence {
-            pieces: Seq<WordPieceWithSource>
+            pieces: Seq<Py<WordPieceWithSource>>
         },
         TildeExpansion {
             expr: Py<TildeExpr>
@@ -86,10 +86,10 @@ node_enum! {
     }
 }
 
-from_rust_struct!(upstream::WordPieceWithSource => WordPieceWithSource, |cx, value| {
-    piece: value.piece,
-    start: cx.char_index(value.start_index)?,
-    end: cx.char_index(value.end_index)?,
+from_rust_struct!(upstream::WordPieceWithSource => WordPieceWithSource, |cx, upstream::WordPieceWithSource { piece, start_index, end_index }| {
+    piece: piece,
+    start: &cx.char_index(*start_index)?,
+    end: &cx.char_index(*end_index)?,
 });
 
 from_rust_enum!(upstream::WordPiece => WordPiece {

@@ -1,11 +1,11 @@
 use brush_parser::word as upstream;
 use pyo3::prelude::*;
 
-use crate::convert::{from_rust_enum, from_rust_unit_enum};
+use crate::convert::from_rust_enum;
 use crate::node::{node_enum, unit_enum};
 
 unit_enum! {
-    ParameterTestType {
+    upstream::ParameterTestType => ParameterTestType {
         /// The `${x:-...}` forms: unset or null.
         UnsetOrNull,
         /// The `${x-...}` forms: unset only.
@@ -63,7 +63,7 @@ node_enum! {
 }
 
 unit_enum! {
-    SubstringMatchKind {
+    upstream::SubstringMatchKind => SubstringMatchKind {
         /// `${x/#pat/rep}`
         Prefix,
         /// `${x/%pat/rep}`
@@ -101,8 +101,6 @@ node_enum! {
     }
 }
 
-from_rust_unit_enum!(upstream::ParameterTestType => ParameterTestType { UnsetOrNull, Unset });
-
 from_rust_enum!(upstream::Parameter => Parameter {
     Positional(index),
     Special(parameter),
@@ -119,13 +117,6 @@ from_rust_enum!(upstream::SpecialParameter => SpecialParameter {
     ProcessId,
     LastBackgroundProcessId,
     ShellName,
-});
-
-from_rust_unit_enum!(upstream::SubstringMatchKind => SubstringMatchKind {
-    Prefix,
-    Suffix,
-    FirstOccurrence,
-    Anywhere,
 });
 
 from_rust_enum!(upstream::ParameterTransformOp => ParameterTransformOp {

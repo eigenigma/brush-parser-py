@@ -9,7 +9,7 @@ node_enum! {
     BraceExpressionOrText {
         /// `{...}`, holding the comma-separated members.
         Expr {
-            members: Seq<BraceExpressionMember>
+            members: Seq<Py<BraceExpressionMember>>
         },
         Text {
             text: String
@@ -36,7 +36,7 @@ node_enum! {
         },
         /// One comma-separated member, itself text and nested expressions.
         Child {
-            items: Seq<BraceExpressionOrText>
+            items: Seq<Py<BraceExpressionOrText>>
         },
     }
 }

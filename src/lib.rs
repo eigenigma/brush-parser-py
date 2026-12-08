@@ -89,7 +89,7 @@ fn parse_word(
     sh_mode: bool,
     tilde_expansion_at_word_start: bool,
     tilde_expansion_after_colon: bool,
-) -> PyResult<Seq<WordPieceWithSource>> {
+) -> PyResult<Seq<Py<WordPieceWithSource>>> {
     let options = options::parser_options(
         enable_extended_globbing,
         posix_mode,
@@ -122,7 +122,7 @@ fn parse_heredoc(
     sh_mode: bool,
     tilde_expansion_at_word_start: bool,
     tilde_expansion_after_colon: bool,
-) -> PyResult<Seq<WordPieceWithSource>> {
+) -> PyResult<Seq<Py<WordPieceWithSource>>> {
     let options = options::parser_options(
         enable_extended_globbing,
         posix_mode,
@@ -188,7 +188,7 @@ fn parse_brace_expansions(
     sh_mode: bool,
     tilde_expansion_at_word_start: bool,
     tilde_expansion_after_colon: bool,
-) -> PyResult<Option<Seq<BraceExpressionOrText>>> {
+) -> PyResult<Option<Seq<Py<BraceExpressionOrText>>>> {
     let options = options::parser_options(
         enable_extended_globbing,
         posix_mode,

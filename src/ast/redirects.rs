@@ -4,12 +4,12 @@ use pyo3::prelude::*;
 use crate::ast::commands::ProcessSubstitutionKind;
 use crate::ast::compound::SubshellCommand;
 use crate::ast::words::Word;
-use crate::convert::{from_rust_enum, from_rust_struct, from_rust_unit_enum};
+use crate::convert::{from_rust_enum, from_rust_struct};
 use crate::node::{node_enum, node_struct, unit_enum};
 use crate::seq::Seq;
 
 node_struct! {
-    RedirectList { items: Seq<IoRedirect> }
+    RedirectList { items: Seq<Py<IoRedirect>> }
 }
 
 node_enum! {
@@ -39,7 +39,7 @@ node_enum! {
 }
 
 unit_enum! {
-    IoFileRedirectKind {
+    upstream::IoFileRedirectKind => IoFileRedirectKind {
         /// `<`
         Read,
         /// `>`
@@ -92,23 +92,13 @@ node_struct! {
     }
 }
 
-from_rust_struct!(upstream::RedirectList => RedirectList, value { items: value.0 });
+from_rust_struct!(upstream::RedirectList => RedirectList, |cx, upstream::RedirectList(items)| { items: items });
 
 from_rust_enum!(upstream::IoRedirect => IoRedirect {
     File(fd, kind, target),
     HereDocument(fd, document),
     HereString(fd, word),
     OutputAndError(target, append),
-});
-
-from_rust_unit_enum!(upstream::IoFileRedirectKind => IoFileRedirectKind {
-    Read,
-    Write,
-    Append,
-    ReadAndWrite,
-    Clobber,
-    DuplicateInput,
-    DuplicateOutput,
 });
 
 from_rust_enum!(upstream::IoFileRedirectTarget => IoFileRedirectTarget {
@@ -118,12 +108,7 @@ from_rust_enum!(upstream::IoFileRedirectTarget => IoFileRedirectTarget {
     Duplicate(word),
 });
 
-from_rust_struct!(upstream::IoHereDocument => IoHereDocument, value {
-    remove_tabs: value.remove_tabs,
-    requires_expansion: value.requires_expansion,
-    here_end: value.here_end,
-    doc: value.doc,
-});
+from_rust_struct!(upstream::IoHereDocument => IoHereDocument { remove_tabs, requires_expansion, here_end, doc });
 
 pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<RedirectList>()?;

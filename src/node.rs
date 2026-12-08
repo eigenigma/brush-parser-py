@@ -53,33 +53,11 @@ pub fn structural_repr(slf: &Bound<'_, PyAny>) -> PyResult<String> {
     Ok(format!("{}({})", cls.qualname()?, fields.join(", ")))
 }
 
-/// Defines a frozen struct node with a positional constructor, getters for
-/// every field, `__match_args__`, structural equality, `__hash__ = None` and
-/// `__reduce__`.
-macro_rules! node_struct {
-    (
-        $(#[$meta:meta])*
-        $name:ident { $( $(#[$field_meta:meta])* $field:ident : $ty:ty ),+ $(,)? }
-    ) => {
-        $(#[$meta])*
-        #[::pyo3::pyclass(frozen, get_all, module = "brush_parser._core")]
-        pub struct $name {
-            $( $(#[$field_meta])* pub(crate) $field: $ty, )+
-        }
-
+macro_rules! node_methods {
+    ($name:ident { $($specific:item)* }) => {
         #[::pyo3::pymethods]
         impl $name {
-            #[new]
-            fn new($($field: $ty),+) -> Self {
-                Self { $($field),+ }
-            }
-
-            #[classattr]
-            fn __match_args__(
-                py: ::pyo3::Python<'_>,
-            ) -> ::pyo3::PyResult<::pyo3::Bound<'_, ::pyo3::types::PyTuple>> {
-                ::pyo3::types::PyTuple::new(py, [$(stringify!($field)),+])
-            }
+            $($specific)*
 
             #[classattr]
             const __hash__: Option<::pyo3::Py<::pyo3::PyAny>> = None;
@@ -101,6 +79,36 @@ macro_rules! node_struct {
                 $crate::node::structural_reduce(slf.as_any())
             }
         }
+    };
+}
+
+/// Defines a frozen struct node with a positional constructor, getters for
+/// every field, `__match_args__`, structural equality, `__hash__ = None` and
+/// `__reduce__`.
+macro_rules! node_struct {
+    (
+        $(#[$meta:meta])*
+        $name:ident { $( $(#[$field_meta:meta])* $field:ident : $ty:ty ),+ $(,)? }
+    ) => {
+        $(#[$meta])*
+        #[::pyo3::pyclass(frozen, get_all, module = "brush_parser._core")]
+        pub struct $name {
+            $( $(#[$field_meta])* pub(crate) $field: $ty, )+
+        }
+
+        $crate::node::node_methods!($name {
+            #[new]
+            fn new($($field: $ty),+) -> Self {
+                Self { $($field),+ }
+            }
+
+            #[classattr]
+            fn __match_args__(
+                py: ::pyo3::Python<'_>,
+            ) -> ::pyo3::PyResult<::pyo3::Bound<'_, ::pyo3::types::PyTuple>> {
+                ::pyo3::types::PyTuple::new(py, [$(stringify!($field)),+])
+            }
+        });
     };
 }
 
@@ -123,28 +131,7 @@ macro_rules! node_enum {
             $( $(#[$variant_meta])* $variant { $( $(#[$field_meta])* $field: $ty ),* }, )+
         }
 
-        #[::pyo3::pymethods]
-        impl $name {
-            #[classattr]
-            const __hash__: Option<::pyo3::Py<::pyo3::PyAny>> = None;
-
-            fn __eq__<'py>(
-                slf: &::pyo3::Bound<'py, Self>,
-                other: &::pyo3::Bound<'py, ::pyo3::PyAny>,
-            ) -> ::pyo3::PyResult<::pyo3::Bound<'py, ::pyo3::PyAny>> {
-                $crate::node::structural_eq(slf.as_any(), other)
-            }
-
-            fn __repr__(slf: &::pyo3::Bound<'_, Self>) -> ::pyo3::PyResult<String> {
-                $crate::node::structural_repr(slf.as_any())
-            }
-
-            fn __reduce__<'py>(
-                slf: &::pyo3::Bound<'py, Self>,
-            ) -> ::pyo3::PyResult<$crate::node::NodeReduction<'py>> {
-                $crate::node::structural_reduce(slf.as_any())
-            }
-        }
+        $crate::node::node_methods!($name {});
     };
 }
 
@@ -153,7 +140,7 @@ macro_rules! node_enum {
 macro_rules! unit_enum {
     (
         $(#[$meta:meta])*
-        $name:ident { $( $(#[$variant_meta:meta])* $variant:ident ),+ $(,)? }
+        $rust:path => $name:ident { $( $(#[$variant_meta:meta])* $variant:ident ),+ $(,)? }
     ) => {
         $(#[$meta])*
         #[::pyo3::pyclass(frozen, eq, module = "brush_parser._core")]
@@ -176,6 +163,18 @@ macro_rules! unit_enum {
                 $crate::node::member_reduce(slf.as_any(), member)
             }
         }
+        impl $crate::convert::FromRust<$rust> for ::pyo3::Py<$name> {
+            fn from_rust(
+                cx: &$crate::convert::Conversion<'_, '_>,
+                value: &$rust,
+            ) -> ::pyo3::PyResult<Self> {
+                use $rust as Upstream;
+                let node = match value {
+                    $( Upstream::$variant => $name::$variant, )+
+                };
+                ::pyo3::Py::new(cx.py(), node)
+            }
+        }
     };
 }
 
@@ -189,4 +188,4 @@ pub fn member_reduce<'py>(
     Ok((getattr, (slf.get_type(), member)))
 }
 
-pub(crate) use {node_enum, node_struct, unit_enum};
+pub(crate) use {node_enum, node_methods, node_struct, unit_enum};

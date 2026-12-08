@@ -11,7 +11,7 @@ use crate::offsets::CharOffsets;
 pub struct Conversion<'py, 'text> {
     py: Python<'py>,
     text: &'text str,
-    offsets: OnceCell<CharOffsets>,
+    offsets: OnceCell<CharOffsets<'text>>,
 }
 
 impl<'py, 'text> Conversion<'py, 'text> {
@@ -33,7 +33,7 @@ impl<'py, 'text> Conversion<'py, 'text> {
     pub fn char_index(&self, byte_offset: usize) -> PyResult<usize> {
         self.offsets
             .get_or_init(|| CharOffsets::new(self.text))
-            .char_index(self.text, byte_offset)
+            .char_index(byte_offset)
             .map_err(|invalid| {
                 PyRuntimeError::new_err(format!(
                     "brush-parser reported an invalid offset: {invalid}"
@@ -81,47 +81,38 @@ impl<T, U: FromRust<T>> FromRust<Arc<T>> for U {
     }
 }
 
-/// Implements [`FromRust`] for a struct node by converting each listed
-/// source expression into the matching field. The `|cx, value|` form names
-/// the conversion context, for a source expression that needs it.
+impl<A, B, U: FromRust<A>, V: FromRust<B>> FromRust<(A, B)> for (U, V) {
+    fn from_rust(cx: &Conversion<'_, '_>, value: &(A, B)) -> PyResult<Self> {
+        let (first, second) = value;
+        Ok((U::from_rust(cx, first)?, V::from_rust(cx, second)?))
+    }
+}
+
+/// Converts every field of an upstream struct. The explicit pattern form
+/// handles fields that need a different name or conversion.
 macro_rules! from_rust_struct {
-    (
-        $rust:ty => $node:ident, $value:ident { $( $field:ident : $source:expr ),+ $(,)? }
-    ) => {
-        $crate::convert::from_rust_struct!($rust => $node, |cx, $value| {
-            $( $field: $source ),+
-        });
+    ($rust:path => $node:ident { $($field:ident),+ $(,)? }) => {
+        $crate::convert::from_rust_struct!(
+            $rust => $node, |cx, $rust { $($field),+ }| { $($field: $field),+ }
+        );
     };
-    (
-        $rust:ty => $node:ident,
-        |$cx:ident, $value:ident| { $( $field:ident : $source:expr ),+ $(,)? }
-    ) => {
+    ($rust:path => $node:ident($($field:ident),+ $(,)?)) => {
+        $crate::convert::from_rust_struct!(
+            $rust => $node, |cx, $rust($($field),+)| { $($field: $field),+ }
+        );
+    };
+    ($rust:path => $node:ident, |$cx:ident, $source:pat_param| {
+        $($field:ident: $value:expr),+ $(,)?
+    }) => {
         impl $crate::convert::FromRust<$rust> for ::pyo3::Py<$node> {
             fn from_rust(
                 $cx: &$crate::convert::Conversion<'_, '_>,
-                $value: &$rust,
+                $source: &$rust,
             ) -> ::pyo3::PyResult<Self> {
                 ::pyo3::Py::new(
                     $cx.py(),
-                    $node { $( $field: $crate::convert::FromRust::from_rust($cx, &$source)? ),+ },
+                    $node { $( $field: $crate::convert::FromRust::from_rust($cx, $value)? ),+ },
                 )
-            }
-        }
-    };
-}
-
-/// Implements [`FromRust`] for a unit enum by mapping variants by name.
-macro_rules! from_rust_unit_enum {
-    ($module:ident :: $rust:ident => $node:ident { $($variant:ident),+ $(,)? }) => {
-        impl $crate::convert::FromRust<$module::$rust> for ::pyo3::Py<$node> {
-            fn from_rust(
-                cx: &$crate::convert::Conversion<'_, '_>,
-                value: &$module::$rust,
-            ) -> ::pyo3::PyResult<Self> {
-                let node = match value {
-                    $( $module::$rust::$variant => $node::$variant, )+
-                };
-                ::pyo3::Py::new(cx.py(), node)
             }
         }
     };
@@ -161,7 +152,7 @@ where
     Ok(node.into_pyobject(py)?.unbind())
 }
 
-pub(crate) use {from_rust_enum, from_rust_struct, from_rust_unit_enum};
+pub(crate) use {from_rust_enum, from_rust_struct};
 
 #[cfg(test)]
 mod tests {

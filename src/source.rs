@@ -15,16 +15,13 @@ node_struct! {
     SourceSpan { start: Py<SourcePosition>, end: Py<SourcePosition> }
 }
 
-from_rust_struct!(brush_parser::SourcePosition => SourcePosition, |cx, value| {
-    index: cx.char_index(value.byte_offset)?,
-    line: value.line,
-    column: value.column,
+from_rust_struct!(brush_parser::SourcePosition => SourcePosition, |cx, brush_parser::SourcePosition { byte_offset, line, column }| {
+    index: &cx.char_index(*byte_offset)?,
+    line: line,
+    column: column,
 });
 
-from_rust_struct!(brush_parser::SourceSpan => SourceSpan, value {
-    start: value.start,
-    end: value.end,
-});
+from_rust_struct!(brush_parser::SourceSpan => SourceSpan { start, end });
 
 pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<SourcePosition>()?;
