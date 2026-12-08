@@ -23,6 +23,18 @@ def span(start: int, end: int) -> core.SourceSpan:
     )
 
 
+def span_between(
+    start: tuple[int, int, int], end: tuple[int, int, int]
+) -> core.SourceSpan:
+    """Span between two `(index, line, column)` positions."""
+    return core.SourceSpan(core.SourcePosition(*start), core.SourcePosition(*end))
+
+
+def unlocated(value: str) -> core.Word:
+    """Word `value` with no location, as the parser builds it."""
+    return core.Word(value, None)
+
+
 def word(value: str, start: int) -> core.Word:
     """Word `value` located at char index `start` on line 1."""
     return core.Word(value, span(start, start + len(value)))
