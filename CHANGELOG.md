@@ -46,6 +46,13 @@ the binding keeps the upstream pin and is a patch release.
     `missing here-document tag at end of input`.
   - The tokenizer rejects more than 32 nested bracket-delimited expansions:
     33 nested `$(` given to `parse_program` raise `ParseError`.
+- Parsed unit-enum values are the original class members, so identity checks
+  such as `separator is SeparatorOperator.Async` now succeed.
+
+### Fixed
+
+- Type stubs mark variant bases as disjoint, improving type narrowing for
+  pattern matching. Existing runtime docstrings are also visible in editors.
 
 ### Added
 
