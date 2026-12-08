@@ -9,6 +9,8 @@ from ._node import _Node
 
 @final
 class RedirectList(_Node):
+    """Redirections in source order."""
+
     __match_args__ = ("items",)
     def __new__(cls, items: tuple[IoRedirect, ...]) -> Self: ...
     @property
@@ -16,12 +18,16 @@ class RedirectList(_Node):
 
 @disjoint_base
 class IoRedirect(_Node):
-    """`fd` is `None` unless the source spells a file descriptor out.
+    """One redirection.
 
-    Upstream records no location for redirections.
+    `fd` is `None` unless the source spells a descriptor out; `|&` adds
+    `2>&1` with `fd=2` to the command on its left. Upstream records no
+    location for redirections.
     """
     @final
     class File(IoRedirect):
+        """`[fd]` followed by an `IoFileRedirectKind` operator and its target."""
+
         __match_args__ = ("fd", "kind", "target")
         def __new__(
             cls, fd: int | None, kind: IoFileRedirectKind, target: IoFileRedirectTarget
@@ -35,6 +41,8 @@ class IoRedirect(_Node):
 
     @final
     class HereDocument(IoRedirect):
+        """`[fd]<<` or `[fd]<<-` followed by a here-document."""
+
         __match_args__ = ("fd", "document")
         def __new__(cls, fd: int | None, document: IoHereDocument) -> Self: ...
         @property
@@ -44,6 +52,8 @@ class IoRedirect(_Node):
 
     @final
     class HereString(IoRedirect):
+        """`[fd]<<< word`; `sh_mode=True` rejects it."""
+
         __match_args__ = ("fd", "word")
         def __new__(cls, fd: int | None, word: Word) -> Self: ...
         @property
@@ -53,7 +63,10 @@ class IoRedirect(_Node):
 
     @final
     class OutputAndError(IoRedirect):
-        """`&>` or `&>>`."""
+        """`&> target`, or `&>> target` when `append` is true.
+
+        With `sh_mode=True`, `&` ends the command instead.
+        """
 
         __match_args__ = ("target", "append")
         def __new__(cls, target: Word, append: bool) -> Self: ...
@@ -64,6 +77,13 @@ class IoRedirect(_Node):
 
 @final
 class IoFileRedirectKind(_Node):
+    """The operator of a file redirection.
+
+    `Read` is `<`, `Write` is `>`, `Append` is `>>`, `ReadAndWrite` is `<>`,
+    `Clobber` is `>|`, `DuplicateInput` is `<&`, and `DuplicateOutput` is
+    `>&`.
+    """
+
     Read: ClassVar[IoFileRedirectKind]
     Write: ClassVar[IoFileRedirectKind]
     Append: ClassVar[IoFileRedirectKind]
@@ -74,8 +94,11 @@ class IoFileRedirectKind(_Node):
 
 @disjoint_base
 class IoFileRedirectTarget(_Node):
+    """What a file redirection reads from or writes to."""
     @final
     class Filename(IoFileRedirectTarget):
+        """A filename."""
+
         __match_args__ = ("word",)
         def __new__(cls, word: Word) -> Self: ...
         @property
@@ -83,6 +106,8 @@ class IoFileRedirectTarget(_Node):
 
     @final
     class Fd(IoFileRedirectTarget):
+        """A literal descriptor; only the `2>&1` that `|&` adds holds one."""
+
         __match_args__ = ("fd",)
         def __new__(cls, fd: int) -> Self: ...
         @property
@@ -90,6 +115,8 @@ class IoFileRedirectTarget(_Node):
 
     @final
     class ProcessSubstitution(IoFileRedirectTarget):
+        """`<(list)` or `>(list)`; `sh_mode=True` rejects it."""
+
         __match_args__ = ("kind", "command")
         def __new__(
             cls, kind: ProcessSubstitutionKind, command: SubshellCommand
@@ -101,10 +128,10 @@ class IoFileRedirectTarget(_Node):
 
     @final
     class Duplicate(IoFileRedirectTarget):
-        """A word that expands.
+        """The word after `<&` or `>&`.
 
-        To a filename, a descriptor, or a descriptor followed by `-`
-        to close it.
+        It expands to a filename, a descriptor, `-` to close `fd`, or a
+        descriptor followed by `-` to move it.
         """
 
         __match_args__ = ("word",)
@@ -114,10 +141,11 @@ class IoFileRedirectTarget(_Node):
 
 @final
 class IoHereDocument(_Node):
-    """`remove_tabs` is true for `<<-`.
+    """A here-document body and its delimiter.
 
-    `requires_expansion` is true when `here_end` is unquoted, so the body
-    undergoes expansion.
+    `remove_tabs` is true for `<<-`. `requires_expansion` is true when no
+    part of `here_end` is quoted or escaped, so the body undergoes
+    expansion. `doc.loc` runs through the delimiter line.
     """
 
     __match_args__ = ("remove_tabs", "requires_expansion", "here_end", "doc")

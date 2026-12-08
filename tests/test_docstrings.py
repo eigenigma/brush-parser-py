@@ -31,27 +31,7 @@ PENDING_AST_A: frozenset[str] = frozenset(
         "SimpleCommand",
     }
 )
-PENDING_AST_B: frozenset[str] = frozenset(
-    {
-        "BinaryPredicate",
-        "CaseItemPostAction",
-        "CompoundCommand",
-        "ExtendedTestExpr",
-        "FunctionBody",
-        "FunctionDefinition",
-        "IoFileRedirectKind",
-        "IoFileRedirectTarget",
-        "IoFileRedirectTarget.Fd",
-        "IoFileRedirectTarget.Filename",
-        "IoFileRedirectTarget.ProcessSubstitution",
-        "IoRedirect.File",
-        "IoRedirect.HereDocument",
-        "IoRedirect.HereString",
-        "RedirectList",
-        "UnaryPredicate",
-        "WhileOrUntilClauseCommand",
-    }
-)
+PENDING_AST_B: frozenset[str] = frozenset()
 PENDING_WORD: frozenset[str] = frozenset(
     {
         "BraceExpressionMember",

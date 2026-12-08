@@ -15,48 +15,52 @@ use crate::node::{node_enum, node_struct};
 use crate::source::SourceSpan;
 
 node_enum! {
+    /// A compound command; each variant holds its payload in `command`.
+    ///
+    /// Redirections after it belong to the enclosing `Command.Compound` or
+    /// `FunctionBody`.
     CompoundCommand {
-        /// `(( expr ))`.
+        /// An arithmetic command; see `ArithmeticCommand`.
         Arithmetic {
             command: Py<ArithmeticCommand>
         },
-        /// `for (( init; cond; update )) do ... done`.
+        /// An arithmetic `for` loop; see `ArithmeticForClauseCommand`.
         ArithmeticForClause {
             command: Py<ArithmeticForClauseCommand>
         },
-        /// `{ ...; }`.
+        /// A brace group; see `BraceGroupCommand`.
         BraceGroup {
             command: Py<BraceGroupCommand>
         },
-        /// `( ... )`.
+        /// A subshell; see `SubshellCommand`.
         Subshell {
             command: Py<SubshellCommand>
         },
-        /// `for name in words; do ... done`.
+        /// A `for` loop over words; see `ForClauseCommand`.
         ForClause {
             command: Py<ForClauseCommand>
         },
-        /// `case word in ... esac`.
+        /// A `case` statement; see `CaseClauseCommand`.
         CaseClause {
             command: Py<CaseClauseCommand>
         },
-        /// `if ...; then ...; fi`.
+        /// An `if` statement; see `IfClauseCommand`.
         IfClause {
             command: Py<IfClauseCommand>
         },
-        /// `while ...; do ...; done`.
+        /// A `while` loop; see `WhileOrUntilClauseCommand`.
         WhileClause {
             command: Py<WhileOrUntilClauseCommand>
         },
-        /// `until ...; do ...; done`.
+        /// An `until` loop; see `WhileOrUntilClauseCommand`.
         UntilClause {
             command: Py<WhileOrUntilClauseCommand>
         },
-        /// `coproc [name] command`.
+        /// A coprocess; see `CoprocessCommand`.
         Coprocess {
             command: Py<CoprocessCommand>
         },
-        /// `[[ expr ]]`.
+        /// An extended test; see `ExtendedTestExprCommand`.
         ExtendedTest {
             command: Py<ExtendedTestExprCommand>
         },
@@ -65,11 +69,16 @@ node_enum! {
 
 node_struct! {
     /// `(( expr ))`.
+    ///
+    /// `((a) )`, whose closing parentheses are apart, is a subshell inside a
+    /// subshell instead.
     ArithmeticCommand { expr: Py<UnexpandedArithmeticExpr>, loc: Py<SourceSpan> }
 }
 
 node_struct! {
     /// `( list )`.
+    ///
+    /// Also the body of a process substitution, where `loc` covers `(list)`.
     SubshellCommand { list: Py<CompoundList>, loc: Py<SourceSpan> }
 }
 
@@ -79,20 +88,33 @@ node_struct! {
 }
 
 node_struct! {
-    /// `do list; done`.
+    /// `do list; done`, or `{ list; }` as the body of an arithmetic `for` loop.
+    ///
+    /// `loc` covers the delimiters.
     DoGroupCommand { list: Py<CompoundList>, loc: Py<SourceSpan> }
 }
 
 node_struct! {
-    /// `coproc [name] command`. Upstream omits `loc` from its serde output.
+    /// `coproc [name] command`.
+    ///
+    /// `name` is set only when a compound command follows it: `coproc n a`
+    /// runs the simple command `n a`. Redirections after the body belong to
+    /// `body`, and `loc` stops before them.
     CoprocessCommand { name: Option<Py<Word>>, body: Py<Command>, loc: Py<SourceSpan> }
 }
 
 node_struct! {
+    /// `fname() body` or `function fname [()] body`.
+    ///
+    /// `fname.loc` covers the name only, never the `function` keyword.
     FunctionDefinition { fname: Py<Word>, body: Py<FunctionBody> }
 }
 
 node_struct! {
+    /// A function's compound command and the redirections that follow it.
+    ///
+    /// `redirects` is `None` when no redirection follows; `|&` after the
+    /// function adds its `2>&1` here.
     FunctionBody { command: Py<CompoundCommand>, redirects: Option<Py<RedirectList>> }
 }
 

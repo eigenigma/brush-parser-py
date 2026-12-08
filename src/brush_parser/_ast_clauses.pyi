@@ -8,7 +8,11 @@ from ._source import SourceSpan
 
 @final
 class ForClauseCommand(_Node):
-    """`for name [in words]; do ...; done`. `values` is `None` when `in` is absent."""
+    """`for name [in words]; do ...; done`.
+
+    `values` is `None` when `in` is absent or names no words; upstream does
+    not tell the two apart.
+    """
 
     __match_args__ = ("variable_name", "values", "body", "loc")
     def __new__(
@@ -29,7 +33,12 @@ class ForClauseCommand(_Node):
 
 @final
 class ArithmeticForClauseCommand(_Node):
-    """`for (( initializer; condition; updater )); do ...; done`."""
+    """`for (( initializer; condition; updater )); do ...; done`.
+
+    The body may also be a brace group. A part left empty parses as an
+    `UnexpandedArithmeticExpr`, never `None`; its value is `""` unless the
+    part holds a newline, which it keeps.
+    """
 
     __match_args__ = ("initializer", "condition", "updater", "body", "loc")
     def __new__(
@@ -53,7 +62,7 @@ class ArithmeticForClauseCommand(_Node):
 
 @final
 class CaseClauseCommand(_Node):
-    """`case value in cases esac`."""
+    """`case value in cases esac`; `cases` is empty for `case value in esac`."""
 
     __match_args__ = ("value", "cases", "loc")
     def __new__(
@@ -68,7 +77,14 @@ class CaseClauseCommand(_Node):
 
 @final
 class CaseItem(_Node):
-    """One `patterns) cmd ;;` branch of a case clause."""
+    """One `[(]patterns) [cmd] post_action` branch of a case clause.
+
+    The last item may omit its terminator and then gets `ExitCase`. `loc`
+    starts at the optional `(` and ends after the terminator. Without one,
+    it ends after `)` when `cmd` is `None`, and otherwise where the span of
+    `cmd` ends, which leaves out trailing redirections; it is `None` when
+    `cmd` has no span, as for the redirection-only command `>f`.
+    """
 
     __match_args__ = ("patterns", "cmd", "post_action", "loc")
     def __new__(
@@ -89,13 +105,23 @@ class CaseItem(_Node):
 
 @final
 class CaseItemPostAction(_Node):
+    """The terminator of a case item.
+
+    `ExitCase` is `;;`, `UnconditionallyExecuteNextCaseItem` is `;&`, and
+    `ContinueEvaluatingCases` is `;;&`; `sh_mode=True` rejects the last two.
+    """
+
     ExitCase: ClassVar[CaseItemPostAction]
     UnconditionallyExecuteNextCaseItem: ClassVar[CaseItemPostAction]
     ContinueEvaluatingCases: ClassVar[CaseItemPostAction]
 
 @final
 class IfClauseCommand(_Node):
-    """`if condition; then ...; [elses] fi`."""
+    """`if condition; then list; [elses] fi`.
+
+    The field `then` holds `list`. `elses` is `None` when there is no
+    `elif` or `else`.
+    """
 
     __match_args__ = ("condition", "then", "elses", "loc")
     def __new__(
@@ -127,6 +153,12 @@ class ElseClause(_Node):
 
 @final
 class WhileOrUntilClauseCommand(_Node):
+    """`while condition; do ...; done` or `until condition; do ...; done`.
+
+    The enclosing `CompoundCommand.WhileClause` or
+    `CompoundCommand.UntilClause` tells the two apart.
+    """
+
     __match_args__ = ("condition", "body", "loc")
     def __new__(
         cls, condition: CompoundList, body: DoGroupCommand, loc: SourceSpan

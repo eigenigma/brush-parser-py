@@ -12,6 +12,10 @@ node_struct! {
 }
 
 node_enum! {
+    /// An expression inside `[[ ]]`.
+    ///
+    /// `!` binds tighter than `&&`, and `&&` tighter than `||`; `&&` and `||`
+    /// group to the left.
     ExtendedTestExpr {
         /// `left && right`.
         And {
@@ -31,12 +35,15 @@ node_enum! {
         Parenthesized {
             expr: Py<ExtendedTestExpr>
         },
-        /// `predicate operand`.
+        /// `predicate operand`, or a bare `operand` with `StringHasNonZeroLength`.
         UnaryTest {
             predicate: Py<UnaryPredicate>,
             operand: Py<Word>
         },
         /// `left predicate right`.
+        ///
+        /// For `=~`, `right` has no location, and whitespace between its
+        /// tokens collapses to one space: `(x  y)|z` becomes `(x y)|z`.
         BinaryTest {
             predicate: Py<BinaryPredicate>,
             left: Py<Word>,
@@ -46,93 +53,86 @@ node_enum! {
 }
 
 unit_enum! {
+    /// A unary operator inside `[[ ]]`.
+    ///
+    /// `FileExists` is `-e` or `-a`, `FileExistsAndIsBlockSpecialFile` is
+    /// `-b`, `FileExistsAndIsCharSpecialFile` is `-c`, `FileExistsAndIsDir` is
+    /// `-d`, `FileExistsAndIsRegularFile` is `-f`, `FileExistsAndIsSetgid` is
+    /// `-g`, `FileExistsAndIsSymlink` is `-h` or `-L`,
+    /// `FileExistsAndHasStickyBit` is `-k`, `FileExistsAndIsFifo` is `-p`,
+    /// `FileExistsAndIsReadable` is `-r`, `FileExistsAndIsNotZeroLength` is
+    /// `-s`, `FdIsOpenTerminal` is `-t`, `FileExistsAndIsSetuid` is `-u`,
+    /// `FileExistsAndIsWritable` is `-w`, `FileExistsAndIsExecutable` is `-x`,
+    /// `FileExistsAndOwnedByEffectiveGroupId` is `-G`,
+    /// `FileExistsAndModifiedSinceLastRead` is `-N`,
+    /// `FileExistsAndOwnedByEffectiveUserId` is `-O`, `FileExistsAndIsSocket`
+    /// is `-S`, `ShellOptionEnabled` is `-o`, `ShellVariableIsSetAndAssigned`
+    /// is `-v`, `ShellVariableIsSetAndNameRef` is `-R`, `StringHasZeroLength`
+    /// is `-z`, and `StringHasNonZeroLength` is `-n`.
     upstream::UnaryPredicate => UnaryPredicate {
-        /// `-e`
         FileExists,
-        /// `-b`
         FileExistsAndIsBlockSpecialFile,
-        /// `-c`
         FileExistsAndIsCharSpecialFile,
-        /// `-d`
         FileExistsAndIsDir,
-        /// `-f`
         FileExistsAndIsRegularFile,
-        /// `-g`
         FileExistsAndIsSetgid,
-        /// `-h`
         FileExistsAndIsSymlink,
-        /// `-k`
         FileExistsAndHasStickyBit,
-        /// `-p`
         FileExistsAndIsFifo,
-        /// `-r`
         FileExistsAndIsReadable,
-        /// `-s`
         FileExistsAndIsNotZeroLength,
-        /// `-t`
         FdIsOpenTerminal,
-        /// `-u`
         FileExistsAndIsSetuid,
-        /// `-w`
         FileExistsAndIsWritable,
-        /// `-x`
         FileExistsAndIsExecutable,
-        /// `-G`
         FileExistsAndOwnedByEffectiveGroupId,
-        /// `-N`
         FileExistsAndModifiedSinceLastRead,
-        /// `-O`
         FileExistsAndOwnedByEffectiveUserId,
-        /// `-S`
         FileExistsAndIsSocket,
-        /// `-o`
         ShellOptionEnabled,
-        /// `-v`
         ShellVariableIsSetAndAssigned,
-        /// `-R`
         ShellVariableIsSetAndNameRef,
-        /// `-z`
         StringHasZeroLength,
-        /// `-n`
         StringHasNonZeroLength,
     }
 }
 
 unit_enum! {
+    /// A binary operator inside `[[ ]]`.
+    ///
+    /// `FilesReferToSameDeviceAndInodeNumbers` is `-ef`,
+    /// `LeftFileIsNewerOrExistsWhenRightDoesNot` is `-nt`,
+    /// `LeftFileIsOlderOrDoesNotExistWhenRightDoes` is `-ot`,
+    /// `StringExactlyMatchesPattern` is `==` or `=`,
+    /// `StringDoesNotExactlyMatchPattern` is `!=`, `StringMatchesRegex` is
+    /// `=~`, `StringContainsSubstring` is `=~` with a right operand that
+    /// starts with `'` or `"`, `LeftSortsBeforeRight` is `<`,
+    /// `LeftSortsAfterRight` is `>`, `ArithmeticEqualTo` is `-eq`,
+    /// `ArithmeticNotEqualTo` is `-ne`, `ArithmeticLessThan` is `-lt`,
+    /// `ArithmeticLessThanOrEqualTo` is `-le`, `ArithmeticGreaterThan` is
+    /// `-gt`, and `ArithmeticGreaterThanOrEqualTo` is `-ge`.
+    ///
+    /// `StringExactlyMatchesString` (`=` or `==`) and
+    /// `StringDoesNotExactlyMatchString` (`!=`) mirror upstream's parser for
+    /// the `test` builtin. No entry point here produces them: `test a = b`
+    /// parses as a simple command.
     upstream::BinaryPredicate => BinaryPredicate {
-        /// `-ef`
         FilesReferToSameDeviceAndInodeNumbers,
-        /// `-nt`
         LeftFileIsNewerOrExistsWhenRightDoesNot,
-        /// `-ot`
         LeftFileIsOlderOrDoesNotExistWhenRightDoes,
-        /// `==` against a pattern
         StringExactlyMatchesPattern,
-        /// `!=` against a pattern
         StringDoesNotExactlyMatchPattern,
-        /// `=~`
         StringMatchesRegex,
-        /// `==` against a string
         StringExactlyMatchesString,
-        /// `!=` against a string
         StringDoesNotExactlyMatchString,
-        /// `=~` used as substring containment
         StringContainsSubstring,
-        /// `<`
         LeftSortsBeforeRight,
-        /// `>`
         LeftSortsAfterRight,
-        /// `-eq`
         ArithmeticEqualTo,
-        /// `-ne`
         ArithmeticNotEqualTo,
-        /// `-lt`
         ArithmeticLessThan,
-        /// `-le`
         ArithmeticLessThanOrEqualTo,
-        /// `-gt`
         ArithmeticGreaterThan,
-        /// `-ge`
         ArithmeticGreaterThanOrEqualTo,
     }
 }

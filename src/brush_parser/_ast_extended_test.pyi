@@ -19,6 +19,11 @@ class ExtendedTestExprCommand(_Node):
 
 @disjoint_base
 class ExtendedTestExpr(_Node):
+    """An expression inside `[[ ]]`.
+
+    `!` binds tighter than `&&`, and `&&` tighter than `||`; `&&` and `||`
+    group to the left.
+    """
     @final
     class And(ExtendedTestExpr):
         """`left && right`."""
@@ -61,7 +66,7 @@ class ExtendedTestExpr(_Node):
 
     @final
     class UnaryTest(ExtendedTestExpr):
-        """`predicate operand`."""
+        """`predicate operand`, or a bare `operand` with `StringHasNonZeroLength`."""
 
         __match_args__ = ("predicate", "operand")
         def __new__(cls, predicate: UnaryPredicate, operand: Word) -> Self: ...
@@ -72,7 +77,11 @@ class ExtendedTestExpr(_Node):
 
     @final
     class BinaryTest(ExtendedTestExpr):
-        """`left predicate right`."""
+        """`left predicate right`.
+
+        For `=~`, `right` has no location, and whitespace between its
+        tokens collapses to one space: `(x  y)|z` becomes `(x y)|z`.
+        """
 
         __match_args__ = ("predicate", "left", "right")
         def __new__(
@@ -87,6 +96,24 @@ class ExtendedTestExpr(_Node):
 
 @final
 class UnaryPredicate(_Node):
+    """A unary operator inside `[[ ]]`.
+
+    `FileExists` is `-e` or `-a`, `FileExistsAndIsBlockSpecialFile` is
+    `-b`, `FileExistsAndIsCharSpecialFile` is `-c`, `FileExistsAndIsDir` is
+    `-d`, `FileExistsAndIsRegularFile` is `-f`, `FileExistsAndIsSetgid` is
+    `-g`, `FileExistsAndIsSymlink` is `-h` or `-L`,
+    `FileExistsAndHasStickyBit` is `-k`, `FileExistsAndIsFifo` is `-p`,
+    `FileExistsAndIsReadable` is `-r`, `FileExistsAndIsNotZeroLength` is
+    `-s`, `FdIsOpenTerminal` is `-t`, `FileExistsAndIsSetuid` is `-u`,
+    `FileExistsAndIsWritable` is `-w`, `FileExistsAndIsExecutable` is `-x`,
+    `FileExistsAndOwnedByEffectiveGroupId` is `-G`,
+    `FileExistsAndModifiedSinceLastRead` is `-N`,
+    `FileExistsAndOwnedByEffectiveUserId` is `-O`, `FileExistsAndIsSocket`
+    is `-S`, `ShellOptionEnabled` is `-o`, `ShellVariableIsSetAndAssigned`
+    is `-v`, `ShellVariableIsSetAndNameRef` is `-R`, `StringHasZeroLength`
+    is `-z`, and `StringHasNonZeroLength` is `-n`.
+    """
+
     FileExists: ClassVar[UnaryPredicate]
     FileExistsAndIsBlockSpecialFile: ClassVar[UnaryPredicate]
     FileExistsAndIsCharSpecialFile: ClassVar[UnaryPredicate]
@@ -114,6 +141,26 @@ class UnaryPredicate(_Node):
 
 @final
 class BinaryPredicate(_Node):
+    """A binary operator inside `[[ ]]`.
+
+    `FilesReferToSameDeviceAndInodeNumbers` is `-ef`,
+    `LeftFileIsNewerOrExistsWhenRightDoesNot` is `-nt`,
+    `LeftFileIsOlderOrDoesNotExistWhenRightDoes` is `-ot`,
+    `StringExactlyMatchesPattern` is `==` or `=`,
+    `StringDoesNotExactlyMatchPattern` is `!=`, `StringMatchesRegex` is
+    `=~`, `StringContainsSubstring` is `=~` with a right operand that
+    starts with `'` or `"`, `LeftSortsBeforeRight` is `<`,
+    `LeftSortsAfterRight` is `>`, `ArithmeticEqualTo` is `-eq`,
+    `ArithmeticNotEqualTo` is `-ne`, `ArithmeticLessThan` is `-lt`,
+    `ArithmeticLessThanOrEqualTo` is `-le`, `ArithmeticGreaterThan` is
+    `-gt`, and `ArithmeticGreaterThanOrEqualTo` is `-ge`.
+
+    `StringExactlyMatchesString` (`=` or `==`) and
+    `StringDoesNotExactlyMatchString` (`!=`) mirror upstream's parser for
+    the `test` builtin. No entry point here produces them: `test a = b`
+    parses as a simple command.
+    """
+
     FilesReferToSameDeviceAndInodeNumbers: ClassVar[BinaryPredicate]
     LeftFileIsNewerOrExistsWhenRightDoesNot: ClassVar[BinaryPredicate]
     LeftFileIsOlderOrDoesNotExistWhenRightDoes: ClassVar[BinaryPredicate]

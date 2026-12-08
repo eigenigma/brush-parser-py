@@ -19,9 +19,14 @@ from ._source import SourceSpan
 
 @disjoint_base
 class CompoundCommand(_Node):
+    """A compound command; each variant holds its payload in `command`.
+
+    Redirections after it belong to the enclosing `Command.Compound` or
+    `FunctionBody`.
+    """
     @final
     class Arithmetic(CompoundCommand):
-        """`(( expr ))`."""
+        """An arithmetic command; see `ArithmeticCommand`."""
 
         __match_args__ = ("command",)
         def __new__(cls, command: ArithmeticCommand) -> Self: ...
@@ -30,7 +35,7 @@ class CompoundCommand(_Node):
 
     @final
     class ArithmeticForClause(CompoundCommand):
-        """`for (( init; cond; update )) do ... done`."""
+        """An arithmetic `for` loop; see `ArithmeticForClauseCommand`."""
 
         __match_args__ = ("command",)
         def __new__(cls, command: ArithmeticForClauseCommand) -> Self: ...
@@ -39,7 +44,7 @@ class CompoundCommand(_Node):
 
     @final
     class BraceGroup(CompoundCommand):
-        """`{ ...; }`."""
+        """A brace group; see `BraceGroupCommand`."""
 
         __match_args__ = ("command",)
         def __new__(cls, command: BraceGroupCommand) -> Self: ...
@@ -48,7 +53,7 @@ class CompoundCommand(_Node):
 
     @final
     class Subshell(CompoundCommand):
-        """`( ... )`."""
+        """A subshell; see `SubshellCommand`."""
 
         __match_args__ = ("command",)
         def __new__(cls, command: SubshellCommand) -> Self: ...
@@ -57,7 +62,7 @@ class CompoundCommand(_Node):
 
     @final
     class ForClause(CompoundCommand):
-        """`for name in words; do ... done`."""
+        """A `for` loop over words; see `ForClauseCommand`."""
 
         __match_args__ = ("command",)
         def __new__(cls, command: ForClauseCommand) -> Self: ...
@@ -66,7 +71,7 @@ class CompoundCommand(_Node):
 
     @final
     class CaseClause(CompoundCommand):
-        """`case word in ... esac`."""
+        """A `case` statement; see `CaseClauseCommand`."""
 
         __match_args__ = ("command",)
         def __new__(cls, command: CaseClauseCommand) -> Self: ...
@@ -75,7 +80,7 @@ class CompoundCommand(_Node):
 
     @final
     class IfClause(CompoundCommand):
-        """`if ...; then ...; fi`."""
+        """An `if` statement; see `IfClauseCommand`."""
 
         __match_args__ = ("command",)
         def __new__(cls, command: IfClauseCommand) -> Self: ...
@@ -84,7 +89,7 @@ class CompoundCommand(_Node):
 
     @final
     class WhileClause(CompoundCommand):
-        """`while ...; do ...; done`."""
+        """A `while` loop; see `WhileOrUntilClauseCommand`."""
 
         __match_args__ = ("command",)
         def __new__(cls, command: WhileOrUntilClauseCommand) -> Self: ...
@@ -93,7 +98,7 @@ class CompoundCommand(_Node):
 
     @final
     class UntilClause(CompoundCommand):
-        """`until ...; do ...; done`."""
+        """An `until` loop; see `WhileOrUntilClauseCommand`."""
 
         __match_args__ = ("command",)
         def __new__(cls, command: WhileOrUntilClauseCommand) -> Self: ...
@@ -102,7 +107,7 @@ class CompoundCommand(_Node):
 
     @final
     class Coprocess(CompoundCommand):
-        """`coproc [name] command`."""
+        """A coprocess; see `CoprocessCommand`."""
 
         __match_args__ = ("command",)
         def __new__(cls, command: CoprocessCommand) -> Self: ...
@@ -111,7 +116,7 @@ class CompoundCommand(_Node):
 
     @final
     class ExtendedTest(CompoundCommand):
-        """`[[ expr ]]`."""
+        """An extended test; see `ExtendedTestExprCommand`."""
 
         __match_args__ = ("command",)
         def __new__(cls, command: ExtendedTestExprCommand) -> Self: ...
@@ -120,7 +125,11 @@ class CompoundCommand(_Node):
 
 @final
 class ArithmeticCommand(_Node):
-    """`(( expr ))`."""
+    """`(( expr ))`.
+
+    `((a) )`, whose closing parentheses are apart, is a subshell inside a
+    subshell instead.
+    """
 
     __match_args__ = ("expr", "loc")
     def __new__(cls, expr: UnexpandedArithmeticExpr, loc: SourceSpan) -> Self: ...
@@ -131,7 +140,10 @@ class ArithmeticCommand(_Node):
 
 @final
 class SubshellCommand(_Node):
-    """`( list )`."""
+    """`( list )`.
+
+    Also the body of a process substitution, where `loc` covers `(list)`.
+    """
 
     __match_args__ = ("list", "loc")
     def __new__(cls, list: CompoundList, loc: SourceSpan) -> Self: ...  # noqa: A002
@@ -153,7 +165,10 @@ class BraceGroupCommand(_Node):
 
 @final
 class DoGroupCommand(_Node):
-    """`do list; done`."""
+    """`do list; done`, or `{ list; }` as the body of an arithmetic `for` loop.
+
+    `loc` covers the delimiters.
+    """
 
     __match_args__ = ("list", "loc")
     def __new__(cls, list: CompoundList, loc: SourceSpan) -> Self: ...  # noqa: A002
@@ -164,7 +179,12 @@ class DoGroupCommand(_Node):
 
 @final
 class CoprocessCommand(_Node):
-    """`coproc [name] command`. Upstream omits `loc` from its serde output."""
+    """`coproc [name] command`.
+
+    `name` is set only when a compound command follows it: `coproc n a`
+    runs the simple command `n a`. Redirections after the body belong to
+    `body`, and `loc` stops before them.
+    """
 
     __match_args__ = ("name", "body", "loc")
     def __new__(cls, name: Word | None, body: Command, loc: SourceSpan) -> Self: ...
@@ -177,6 +197,11 @@ class CoprocessCommand(_Node):
 
 @final
 class FunctionDefinition(_Node):
+    """`fname() body` or `function fname [()] body`.
+
+    `fname.loc` covers the name only, never the `function` keyword.
+    """
+
     __match_args__ = ("fname", "body")
     def __new__(cls, fname: Word, body: FunctionBody) -> Self: ...
     @property
@@ -186,6 +211,12 @@ class FunctionDefinition(_Node):
 
 @final
 class FunctionBody(_Node):
+    """A function's compound command and the redirections that follow it.
+
+    `redirects` is `None` when no redirection follows; `|&` after the
+    function adds its `2>&1` here.
+    """
+
     __match_args__ = ("command", "redirects")
     def __new__(
         cls, command: CompoundCommand, redirects: RedirectList | None
