@@ -1,11 +1,20 @@
 """Variant classes behave as pyo3 complex-enum subclasses across the surface."""
 
+import subprocess
+import sys
+from textwrap import dedent
+
 import pytest
 
 from brush_parser import _core as core
 from tests._helpers import (
+    compound,
+    expansion,
     exported_classes,
+    extended_test,
     first_command,
+    narrow,
+    suffix_items,
     variant_classes,
 )
 
@@ -45,6 +54,50 @@ def test_simple_enum_members_are_instances(cls):
         assert member == getattr(cls, attribute)
         assert member.__hash__ is None
     assert len({repr(member) for member in members.values()}) == len(members)
+
+
+def test_simple_enum_members_from_program_parsing_are_class_members():
+    parsed = core.parse_program("a &").complete_commands[0].items[0]
+    assert parsed.separator is core.SeparatorOperator.Async
+
+    substitution, redirect = suffix_items("cat <(x) >out")
+    process = narrow(substitution, core.CommandPrefixOrSuffixItem.ProcessSubstitution)
+    assert process.kind is core.ProcessSubstitutionKind.Read
+    output = narrow(redirect, core.CommandPrefixOrSuffixItem.IoRedirect).redirect
+    assert narrow(output, core.IoRedirect.File).kind is core.IoFileRedirectKind.Write
+
+    case = compound("case x in x) ;; esac", core.CompoundCommand.CaseClause)
+    assert case.command.cases[0].post_action is core.CaseItemPostAction.ExitCase
+
+    test = extended_test("[[ -n x && a -eq b ]]")
+    conjunction = narrow(test.expr, core.ExtendedTestExpr.And)
+    unary = narrow(conjunction.left, core.ExtendedTestExpr.UnaryTest)
+    binary = narrow(conjunction.right, core.ExtendedTestExpr.BinaryTest)
+    assert unary.predicate is core.UnaryPredicate.StringHasNonZeroLength
+    assert binary.predicate is core.BinaryPredicate.ArithmeticEqualTo
+
+
+def test_simple_enum_members_from_word_parsing_are_class_members():
+    default = narrow(expansion("${x:-d}"), core.ParameterExpr.UseDefaultValues)
+    assert default.test_type is core.ParameterTestType.UnsetOrNull
+    replacement = narrow(expansion("${x//a/b}"), core.ParameterExpr.ReplaceSubstring)
+    assert replacement.match_kind is core.SubstringMatchKind.Anywhere
+
+
+def test_first_parse_uses_original_member_after_class_attribute_is_rebound():
+    script = dedent("""\
+        from brush_parser import SeparatorOperator, parse_program
+
+        original = SeparatorOperator.Async
+        SeparatorOperator.Async = SeparatorOperator.Sequence
+        parsed = parse_program("a &").complete_commands[0].items[0].separator
+        assert parsed is original
+        assert parsed is not SeparatorOperator.Async
+        """)
+    completed = subprocess.run(
+        [sys.executable, "-c", script], check=False, capture_output=True, text=True
+    )
+    assert completed.returncode == 0, completed.stdout + completed.stderr
 
 
 def test_isinstance_after_construction_and_parsing():

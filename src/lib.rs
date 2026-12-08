@@ -112,6 +112,8 @@ parse_entry_points! {
 
 #[pymodule]
 mod _core {
+    use pyo3::prelude::*;
+
     #[pymodule_export]
     use super::{
         parse_brace_expansions, parse_heredoc, parse_parameter, parse_program, parse_word,
@@ -165,6 +167,19 @@ mod _core {
     /// Exact, because `Cargo.toml` pins `brush-parser` with `=`.
     #[pymodule_export]
     pub const BRUSH_PARSER_VERSION: &str = "0.5.0";
+
+    #[pymodule_init]
+    fn init(module: &Bound<'_, PyModule>) -> PyResult<()> {
+        let py = module.py();
+        BinaryPredicate::cache_members(py)?;
+        CaseItemPostAction::cache_members(py)?;
+        IoFileRedirectKind::cache_members(py)?;
+        ParameterTestType::cache_members(py)?;
+        ProcessSubstitutionKind::cache_members(py)?;
+        SeparatorOperator::cache_members(py)?;
+        SubstringMatchKind::cache_members(py)?;
+        UnaryPredicate::cache_members(py)
+    }
 }
 
 #[cfg(test)]

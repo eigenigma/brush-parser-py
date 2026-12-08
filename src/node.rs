@@ -163,16 +163,41 @@ macro_rules! unit_enum {
                 $crate::node::member_reduce(slf.as_any(), member)
             }
         }
+
+        impl $name {
+            const MEMBER_COUNT: usize = [$(stringify!($variant)),+].len();
+
+            fn members() -> &'static ::pyo3::sync::PyOnceLock<[::pyo3::Py<Self>; Self::MEMBER_COUNT]> {
+                static MEMBERS: ::pyo3::sync::PyOnceLock<[::pyo3::Py<$name>; $name::MEMBER_COUNT]> =
+                    ::pyo3::sync::PyOnceLock::new();
+                &MEMBERS
+            }
+
+            pub(crate) fn cache_members(py: ::pyo3::Python<'_>) -> ::pyo3::PyResult<()> {
+                Self::members().get_or_try_init(py, || -> ::pyo3::PyResult<_> {
+                    let cls = py.get_type::<Self>();
+                    Ok([$(cls.getattr(stringify!($variant))?.cast_into::<Self>()?.unbind()),+])
+                })?;
+                Ok(())
+            }
+        }
+
         impl $crate::convert::FromRust<$rust> for ::pyo3::Py<$name> {
             fn from_rust(
                 cx: &$crate::convert::Conversion<'_, '_>,
                 value: &$rust,
             ) -> ::pyo3::PyResult<Self> {
                 use $rust as Upstream;
-                let node = match value {
-                    $( Upstream::$variant => $name::$variant, )+
+                let index = match value {
+                    $( Upstream::$variant => $name::$variant as usize, )+
                 };
-                ::pyo3::Py::new(cx.py(), node)
+                let py = cx.py();
+                let members = $name::members().get(py).ok_or_else(|| {
+                    ::pyo3::exceptions::PyRuntimeError::new_err(concat!(
+                        stringify!($name), " members were not initialized"
+                    ))
+                })?;
+                Ok(members[index].clone_ref(py))
             }
         }
     };
