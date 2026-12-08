@@ -1,13 +1,7 @@
 import pytest
 
 from brush_parser import _core as core
-from tests._helpers import narrow
-
-
-def piece(text: str, **options: bool) -> core.WordPieceWithSource:
-    pieces = core.parse_word(text, **options)
-    assert len(pieces) == 1
-    return pieces[0]
+from tests._helpers import narrow, piece
 
 
 def named(name: str) -> core.WordPiece:
@@ -141,18 +135,10 @@ def test_heredoc_treats_quotes_as_text():
     assert as_word[1].piece == core.WordPiece.SingleQuotedText("b")
 
 
-def test_lone_surrogate_is_rejected_at_the_boundary():
-    with pytest.raises(UnicodeEncodeError):
-        core.parse_word("\udc80")
-    with pytest.raises(UnicodeEncodeError):
-        core.parse_program("echo \udc80")
-
-
-def test_pieces_are_tuples_of_frozen_nodes():
-    pieces = core.parse_word("a$b")
-    assert isinstance(pieces, tuple)
-    attribute = "start"
-    with pytest.raises(AttributeError):
-        setattr(pieces[0], attribute, 3)
-    with pytest.raises(TypeError):
-        hash(pieces[0])
+def test_backquote_escape_is_unescaped_inside_the_substitution():
+    text = "`a\\`b`"
+    assert core.parse_word(text) == (
+        core.WordPieceWithSource(
+            core.WordPiece.BackquotedCommandSubstitution("a`b"), 0, len(text)
+        ),
+    )

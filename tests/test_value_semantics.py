@@ -8,7 +8,7 @@ from unittest.mock import ANY
 import pytest
 
 from brush_parser import _core as core
-from tests._helpers import compound
+from tests._helpers import compound, first_command, pipeline, simple, word
 
 NODES = [
     core.parse_program('a=(1 [k]=v); echo "héllo $x" | wc'),
@@ -76,3 +76,63 @@ def test_different_node_classes_compare_unequal():
     assert core.SourcePosition(1, 1, 1) != core.Word("x", None)
     assert core.TildeExpr.Home() != core.TildeExpr.WorkingDir()
     assert core.SourcePosition(1, 1, 1) != (1, 1, 1)
+
+
+def test_sequences_are_tuples_materialised_once():
+    parsed = core.parse_program("a | b")
+    seq = parsed.complete_commands[0].items[0].list.first.seq
+    assert isinstance(seq, tuple)
+    assert parsed.complete_commands is parsed.complete_commands
+    assert parsed.complete_commands[0].items[0].list.first.seq is seq
+
+
+def test_structural_equality_and_inequality():
+    left = core.parse_program("echo a")
+    assert left == core.parse_program("echo a")
+    assert left != core.parse_program("echo b")
+    assert left != core.parse_program("echo  a")
+    assert left != "echo a"
+    assert word("a", 0) != core.Word("a", None)
+
+
+def test_repr_names_class_and_fields():
+    assert repr(word("hi", 5)) == (
+        "Word(value='hi', loc=SourceSpan("
+        "start=SourcePosition(index=5, line=1, column=6), "
+        "end=SourcePosition(index=7, line=1, column=8)))"
+    )
+    assert repr(core.AndOr.And(pipeline(simple(core.Word("a", None))))) == (
+        "AndOr.And(pipeline=Pipeline(timed=None, bang=False, seq=("
+        "Command.Simple(command=SimpleCommand(prefix=None, "
+        "word_or_name=Word(value='a', loc=None), suffix=None)),)))"
+    )
+    assert repr(core.SeparatorOperator.Async) == "SeparatorOperator.Async"
+    assert repr(core.AssignmentValue.Array(((None, core.Word("1", None)),))) == (
+        "AssignmentValue.Array(elements=((None, Word(value='1', loc=None)),))"
+    )
+
+
+def test_nodes_are_unhashable():
+    with pytest.raises(TypeError):
+        hash(core.Word("a", None))
+    with pytest.raises(TypeError):
+        hash(core.SeparatorOperator.Async)
+    with pytest.raises(TypeError):
+        hash(first_command("a"))
+
+
+def test_nodes_are_frozen():
+    node = core.Word("a", None)
+    attribute = "value"
+    with pytest.raises(AttributeError):
+        setattr(node, attribute, "b")
+
+
+def test_pieces_are_tuples_of_frozen_nodes():
+    pieces = core.parse_word("a$b")
+    assert isinstance(pieces, tuple)
+    attribute = "start"
+    with pytest.raises(AttributeError):
+        setattr(pieces[0], attribute, 3)
+    with pytest.raises(TypeError):
+        hash(pieces[0])

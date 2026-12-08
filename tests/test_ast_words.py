@@ -1,7 +1,7 @@
 """`Word.value` is tokenizer output, so piece offsets are not source offsets."""
 
 from brush_parser import _core as core
-from tests._helpers import narrow, suffix_items
+from tests._helpers import compound, narrow, suffix_items
 
 
 def test_backslash_newline_is_dropped_from_word_value():
@@ -28,10 +28,6 @@ def test_heredoc_tabs_are_removed_from_body_value():
     )
 
 
-def test_backquote_escape_is_unescaped_inside_the_substitution():
-    text = "`a\\`b`"
-    assert core.parse_word(text) == (
-        core.WordPieceWithSource(
-            core.WordPiece.BackquotedCommandSubstitution("a`b"), 0, len(text)
-        ),
-    )
+def test_unexpanded_arithmetic_expr():
+    arithmetic = compound("(( x+1 ))", core.CompoundCommand.Arithmetic)
+    assert arithmetic.command.expr == core.UnexpandedArithmeticExpr("x+1")

@@ -1,5 +1,6 @@
 """Shared builders and narrowing helpers for hand-written expected trees."""
 
+import inspect
 from pathlib import Path
 
 from brush_parser import _core as core
@@ -70,6 +71,10 @@ def compound[T](text: str, variant: type[T]) -> T:
     return narrow(command.command, variant)
 
 
+def extended_test(text: str) -> core.ExtendedTestExprCommand:
+    return compound(text, core.CompoundCommand.ExtendedTest).command
+
+
 def simple_command(text: str) -> core.SimpleCommand:
     return narrow(first_command(text), core.Command.Simple).command
 
@@ -84,3 +89,25 @@ def suffix_items(text: str) -> tuple[core.CommandPrefixOrSuffixItem, ...]:
     suffix = simple_command(text).suffix
     assert suffix is not None
     return suffix.items
+
+
+def piece(text: str, **options: bool) -> core.WordPieceWithSource:
+    pieces = core.parse_word(text, **options)
+    assert len(pieces) == 1
+    return pieces[0]
+
+
+def expansion(text: str) -> core.ParameterExpr:
+    return narrow(piece(text).piece, core.WordPiece.ParameterExpansion).expr
+
+
+def exported_classes() -> list[type]:
+    return [cls for name in core.__all__ if inspect.isclass(cls := getattr(core, name))]
+
+
+def variant_classes(cls: type) -> list[type]:
+    return [
+        attribute
+        for attribute in vars(cls).values()
+        if inspect.isclass(attribute) and issubclass(attribute, cls)
+    ]

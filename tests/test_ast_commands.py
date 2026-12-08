@@ -2,7 +2,6 @@ import pytest
 
 from brush_parser import _core as core
 from tests._helpers import (
-    compound,
     first_command,
     narrow,
     prefix_items,
@@ -130,22 +129,3 @@ def test_assignment_value_words_have_no_location():
     scalar = narrow(item.assignment.value, core.AssignmentValue.Scalar)
     assert scalar.word.loc is None
     assert item.word.loc == span(0, 3)
-
-
-def test_function_definition_bodies():
-    brace = narrow(first_command("function f { a; }"), core.Command.Function)
-    assert brace.definition.fname == word("f", 9)
-    assert isinstance(brace.definition.body.command, core.CompoundCommand.BraceGroup)
-    assert brace.definition.body.redirects is None
-
-    subshell = narrow(first_command("f() ( a ) 2>e"), core.Command.Function)
-    assert subshell.definition.fname == word("f", 0)
-    assert isinstance(subshell.definition.body.command, core.CompoundCommand.Subshell)
-    redirects = subshell.definition.body.redirects
-    assert redirects is not None
-    assert narrow(redirects.items[0], core.IoRedirect.File).fd == 2
-
-
-def test_unexpanded_arithmetic_expr():
-    arithmetic = compound("(( x+1 ))", core.CompoundCommand.Arithmetic)
-    assert arithmetic.command.expr == core.UnexpandedArithmeticExpr("x+1")

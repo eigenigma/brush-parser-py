@@ -1,38 +1,20 @@
 """Variant classes behave as pyo3 complex-enum subclasses across the surface."""
 
-import inspect
-
 import pytest
 
 from brush_parser import _core as core
-from tests.test_registry import AST_CLASSES, WORD_CLASSES
+from tests._helpers import (
+    exported_classes,
+    first_command,
+    variant_classes,
+)
 
-SIMPLE_ENUMS = {
-    "SeparatorOperator",
-    "ProcessSubstitutionKind",
-    "IoFileRedirectKind",
-    "CaseItemPostAction",
-    "UnaryPredicate",
-    "BinaryPredicate",
-    "ParameterTestType",
-    "SubstringMatchKind",
-}
-
-
-def variant_classes(cls: type) -> list[type]:
-    return [
-        attribute
-        for attribute in vars(cls).values()
-        if inspect.isclass(attribute) and issubclass(attribute, cls)
-    ]
+# PyO3 gives simple enums __int__ independently of their member attributes.
+SIMPLE_ENUMS = tuple(cls for cls in exported_classes() if "__int__" in vars(cls))
 
 
 def enum_classes() -> list[type]:
-    return [
-        getattr(core, name)
-        for name in sorted(AST_CLASSES | WORD_CLASSES)
-        if variant_classes(getattr(core, name))
-    ]
+    return [cls for cls in exported_classes() if variant_classes(cls)]
 
 
 @pytest.mark.parametrize("cls", enum_classes(), ids=lambda cls: cls.__name__)
@@ -52,16 +34,14 @@ def test_base_class_cannot_be_instantiated(cls):
         cls()
 
 
-@pytest.mark.parametrize("name", sorted(SIMPLE_ENUMS))
-def test_simple_enum_members_are_instances(name):
-    cls = getattr(core, name)
+@pytest.mark.parametrize("cls", SIMPLE_ENUMS, ids=lambda cls: cls.__name__)
+def test_simple_enum_members_are_instances(cls):
     members = {
-        attribute: value
-        for attribute, value in vars(cls).items()
-        if not attribute.startswith("_") and isinstance(value, cls)
+        name: member for name, member in vars(cls).items() if not name.startswith("_")
     }
     assert members
     for attribute, member in members.items():
+        assert isinstance(member, cls), attribute
         assert member == getattr(cls, attribute)
         assert member.__hash__ is None
     assert len({repr(member) for member in members.values()}) == len(members)
@@ -106,3 +86,21 @@ def test_empty_variants_match_and_compare():
             pass
         case _:
             pytest.fail("empty variant did not match")
+
+
+def test_match_on_variant_class():
+    match first_command("echo hi"):
+        case core.Command.Simple(command=core.SimpleCommand(word_or_name=name)):
+            assert name is not None
+            assert name.value == "echo"
+        case _:
+            pytest.fail("expected Command.Simple")
+
+
+def test_variant_classes_are_subclasses():
+    command = first_command("echo")
+    assert isinstance(command, core.Command)
+    assert isinstance(command, core.Command.Simple)
+    assert type(command).__qualname__ == "Command.Simple"
+    assert core.Command.Simple.__match_args__ == ("command",)
+    assert core.Word.__match_args__ == ("value", "loc")

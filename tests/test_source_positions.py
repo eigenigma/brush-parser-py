@@ -71,3 +71,14 @@ def test_word_while_a_here_document_is_pending_keeps_the_upstream_start():
     assert word.loc == core.SourceSpan(
         core.SourcePosition(11, 1, 12), core.SourcePosition(14, 1, 15)
     )
+
+
+def test_source_positions():
+    parsed = core.parse_program("true;\n  echo hi")
+    second = parsed.complete_commands[1].items[0].list.first.seq[0]
+    suffix = narrow(second, core.Command.Simple).command.suffix
+    assert suffix is not None
+    name = narrow(suffix.items[0], core.CommandPrefixOrSuffixItem.Word).word
+    assert name.loc == core.SourceSpan(
+        core.SourcePosition(13, 2, 8), core.SourcePosition(15, 2, 10)
+    )
