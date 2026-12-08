@@ -1,4 +1,6 @@
-from typing import ClassVar, Self, final
+from typing import Self, final
+
+from typing_extensions import disjoint_base
 
 from ._ast_clauses import (
     ArithmeticForClauseCommand,
@@ -7,15 +9,16 @@ from ._ast_clauses import (
     IfClauseCommand,
     WhileOrUntilClauseCommand,
 )
-from ._ast_commands import Command, UnexpandedArithmeticExpr, Word
+from ._ast_commands import Command
 from ._ast_extended_test import ExtendedTestExprCommand
 from ._ast_lists import CompoundList
 from ._ast_redirects import RedirectList
+from ._ast_words import UnexpandedArithmeticExpr, Word
+from ._node import _Node
 from ._source import SourceSpan
 
-class CompoundCommand:
-    __hash__: ClassVar[None]  # type: ignore[assignment]
-    def __eq__(self, other: object, /) -> bool: ...
+@disjoint_base
+class CompoundCommand(_Node):
     @final
     class Arithmetic(CompoundCommand):
         __match_args__ = ("command",)
@@ -94,53 +97,44 @@ class CompoundCommand:
         def command(self) -> ExtendedTestExprCommand: ...
 
 @final
-class ArithmeticCommand:
+class ArithmeticCommand(_Node):
     __match_args__ = ("expr", "loc")
-    __hash__: ClassVar[None]  # type: ignore[assignment]
     def __new__(cls, expr: UnexpandedArithmeticExpr, loc: SourceSpan) -> Self: ...
     @property
     def expr(self) -> UnexpandedArithmeticExpr: ...
     @property
     def loc(self) -> SourceSpan: ...
-    def __eq__(self, other: object, /) -> bool: ...
 
 @final
-class SubshellCommand:
+class SubshellCommand(_Node):
     __match_args__ = ("list", "loc")
-    __hash__: ClassVar[None]  # type: ignore[assignment]
     def __new__(cls, list: CompoundList, loc: SourceSpan) -> Self: ...  # noqa: A002
     @property
     def list(self) -> CompoundList: ...
     @property
     def loc(self) -> SourceSpan: ...
-    def __eq__(self, other: object, /) -> bool: ...
 
 @final
-class BraceGroupCommand:
+class BraceGroupCommand(_Node):
     __match_args__ = ("list", "loc")
-    __hash__: ClassVar[None]  # type: ignore[assignment]
     def __new__(cls, list: CompoundList, loc: SourceSpan) -> Self: ...  # noqa: A002
     @property
     def list(self) -> CompoundList: ...
     @property
     def loc(self) -> SourceSpan: ...
-    def __eq__(self, other: object, /) -> bool: ...
 
 @final
-class DoGroupCommand:
+class DoGroupCommand(_Node):
     __match_args__ = ("list", "loc")
-    __hash__: ClassVar[None]  # type: ignore[assignment]
     def __new__(cls, list: CompoundList, loc: SourceSpan) -> Self: ...  # noqa: A002
     @property
     def list(self) -> CompoundList: ...
     @property
     def loc(self) -> SourceSpan: ...
-    def __eq__(self, other: object, /) -> bool: ...
 
 @final
-class CoprocessCommand:
+class CoprocessCommand(_Node):
     __match_args__ = ("name", "body", "loc")
-    __hash__: ClassVar[None]  # type: ignore[assignment]
     def __new__(cls, name: Word | None, body: Command, loc: SourceSpan) -> Self: ...
     @property
     def name(self) -> Word | None: ...
@@ -148,23 +142,19 @@ class CoprocessCommand:
     def body(self) -> Command: ...
     @property
     def loc(self) -> SourceSpan: ...
-    def __eq__(self, other: object, /) -> bool: ...
 
 @final
-class FunctionDefinition:
+class FunctionDefinition(_Node):
     __match_args__ = ("fname", "body")
-    __hash__: ClassVar[None]  # type: ignore[assignment]
     def __new__(cls, fname: Word, body: FunctionBody) -> Self: ...
     @property
     def fname(self) -> Word: ...
     @property
     def body(self) -> FunctionBody: ...
-    def __eq__(self, other: object, /) -> bool: ...
 
 @final
-class FunctionBody:
+class FunctionBody(_Node):
     __match_args__ = ("command", "redirects")
-    __hash__: ClassVar[None]  # type: ignore[assignment]
     def __new__(
         cls, command: CompoundCommand, redirects: RedirectList | None
     ) -> Self: ...
@@ -172,4 +162,3 @@ class FunctionBody:
     def command(self) -> CompoundCommand: ...
     @property
     def redirects(self) -> RedirectList | None: ...
-    def __eq__(self, other: object, /) -> bool: ...

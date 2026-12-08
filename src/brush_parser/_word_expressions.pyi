@@ -1,6 +1,9 @@
-from typing import ClassVar, Self, final
+from typing import Self, final
 
-from ._ast_commands import UnexpandedArithmeticExpr
+from typing_extensions import disjoint_base
+
+from ._ast_words import UnexpandedArithmeticExpr
+from ._node import _Node
 from ._word_parameters import (
     Parameter,
     ParameterTestType,
@@ -8,9 +11,8 @@ from ._word_parameters import (
     SubstringMatchKind,
 )
 
-class ParameterExpr:
-    __hash__: ClassVar[None]  # type: ignore[assignment]
-    def __eq__(self, other: object, /) -> bool: ...
+@disjoint_base
+class ParameterExpr(_Node):
     @final
     class Parameter(ParameterExpr):
         __match_args__ = ("parameter", "indirect")

@@ -1,12 +1,15 @@
 from typing import ClassVar, Self, final
 
+from typing_extensions import disjoint_base
+
 from ._ast_compound import CompoundCommand, FunctionDefinition, SubshellCommand
 from ._ast_redirects import IoRedirect, RedirectList
+from ._ast_words import Word
+from ._node import _Node
 from ._source import SourceSpan
 
-class Command:
-    __hash__: ClassVar[None]  # type: ignore[assignment]
-    def __eq__(self, other: object, /) -> bool: ...
+@disjoint_base
+class Command(_Node):
     @final
     class Simple(Command):
         __match_args__ = ("command",)
@@ -33,9 +36,8 @@ class Command:
         def definition(self) -> FunctionDefinition: ...
 
 @final
-class SimpleCommand:
+class SimpleCommand(_Node):
     __match_args__ = ("prefix", "word_or_name", "suffix")
-    __hash__: ClassVar[None]  # type: ignore[assignment]
     def __new__(
         cls,
         prefix: CommandPrefix | None,
@@ -48,36 +50,28 @@ class SimpleCommand:
     def word_or_name(self) -> Word | None: ...
     @property
     def suffix(self) -> CommandSuffix | None: ...
-    def __eq__(self, other: object, /) -> bool: ...
 
 @final
-class CommandPrefix:
+class CommandPrefix(_Node):
     __match_args__ = ("items",)
-    __hash__: ClassVar[None]  # type: ignore[assignment]
     def __new__(cls, items: tuple[CommandPrefixOrSuffixItem, ...]) -> Self: ...
     @property
     def items(self) -> tuple[CommandPrefixOrSuffixItem, ...]: ...
-    def __eq__(self, other: object, /) -> bool: ...
 
 @final
-class CommandSuffix:
+class CommandSuffix(_Node):
     __match_args__ = ("items",)
-    __hash__: ClassVar[None]  # type: ignore[assignment]
     def __new__(cls, items: tuple[CommandPrefixOrSuffixItem, ...]) -> Self: ...
     @property
     def items(self) -> tuple[CommandPrefixOrSuffixItem, ...]: ...
-    def __eq__(self, other: object, /) -> bool: ...
 
 @final
-class ProcessSubstitutionKind:
+class ProcessSubstitutionKind(_Node):
     Read: ClassVar[ProcessSubstitutionKind]
     Write: ClassVar[ProcessSubstitutionKind]
-    __hash__: ClassVar[None]  # type: ignore[assignment]
-    def __eq__(self, other: object, /) -> bool: ...
 
-class CommandPrefixOrSuffixItem:
-    __hash__: ClassVar[None]  # type: ignore[assignment]
-    def __eq__(self, other: object, /) -> bool: ...
+@disjoint_base
+class CommandPrefixOrSuffixItem(_Node):
     @final
     class IoRedirect(CommandPrefixOrSuffixItem):
         __match_args__ = ("redirect",)
@@ -113,9 +107,8 @@ class CommandPrefixOrSuffixItem:
         def command(self) -> SubshellCommand: ...
 
 @final
-class Assignment:
+class Assignment(_Node):
     __match_args__ = ("name", "value", "append", "loc")
-    __hash__: ClassVar[None]  # type: ignore[assignment]
     def __new__(
         cls, name: AssignmentName, value: AssignmentValue, append: bool, loc: SourceSpan
     ) -> Self: ...
@@ -127,11 +120,9 @@ class Assignment:
     def append(self) -> bool: ...
     @property
     def loc(self) -> SourceSpan: ...
-    def __eq__(self, other: object, /) -> bool: ...
 
-class AssignmentName:
-    __hash__: ClassVar[None]  # type: ignore[assignment]
-    def __eq__(self, other: object, /) -> bool: ...
+@disjoint_base
+class AssignmentName(_Node):
     @final
     class VariableName(AssignmentName):
         __match_args__ = ("name",)
@@ -148,9 +139,8 @@ class AssignmentName:
         @property
         def index(self) -> str: ...
 
-class AssignmentValue:
-    __hash__: ClassVar[None]  # type: ignore[assignment]
-    def __eq__(self, other: object, /) -> bool: ...
+@disjoint_base
+class AssignmentValue(_Node):
     @final
     class Scalar(AssignmentValue):
         __match_args__ = ("word",)
@@ -164,23 +154,3 @@ class AssignmentValue:
         def __new__(cls, elements: tuple[tuple[Word | None, Word], ...]) -> Self: ...
         @property
         def elements(self) -> tuple[tuple[Word | None, Word], ...]: ...
-
-@final
-class Word:
-    __match_args__ = ("value", "loc")
-    __hash__: ClassVar[None]  # type: ignore[assignment]
-    def __new__(cls, value: str, loc: SourceSpan | None) -> Self: ...
-    @property
-    def value(self) -> str: ...
-    @property
-    def loc(self) -> SourceSpan | None: ...
-    def __eq__(self, other: object, /) -> bool: ...
-
-@final
-class UnexpandedArithmeticExpr:
-    __match_args__ = ("value",)
-    __hash__: ClassVar[None]  # type: ignore[assignment]
-    def __new__(cls, value: str) -> Self: ...
-    @property
-    def value(self) -> str: ...
-    def __eq__(self, other: object, /) -> bool: ...

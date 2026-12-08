@@ -1,12 +1,14 @@
-from typing import ClassVar, Self, final
+from typing import Self, final
 
-from ._ast_commands import UnexpandedArithmeticExpr
+from typing_extensions import disjoint_base
+
+from ._ast_words import UnexpandedArithmeticExpr
+from ._node import _Node
 from ._word_expressions import ParameterExpr
 
 @final
-class WordPieceWithSource:
+class WordPieceWithSource(_Node):
     __match_args__ = ("piece", "start", "end")
-    __hash__: ClassVar[None]  # type: ignore[assignment]
     def __new__(cls, piece: WordPiece, start: int, end: int) -> Self: ...
     @property
     def piece(self) -> WordPiece: ...
@@ -14,11 +16,9 @@ class WordPieceWithSource:
     def start(self) -> int: ...
     @property
     def end(self) -> int: ...
-    def __eq__(self, other: object, /) -> bool: ...
 
-class WordPiece:
-    __hash__: ClassVar[None]  # type: ignore[assignment]
-    def __eq__(self, other: object, /) -> bool: ...
+@disjoint_base
+class WordPiece(_Node):
     @final
     class Text(WordPiece):
         __match_args__ = ("text",)
@@ -96,9 +96,8 @@ class WordPiece:
         @property
         def expr(self) -> UnexpandedArithmeticExpr: ...
 
-class TildeExpr:
-    __hash__: ClassVar[None]  # type: ignore[assignment]
-    def __eq__(self, other: object, /) -> bool: ...
+@disjoint_base
+class TildeExpr(_Node):
     @final
     class Home(TildeExpr):
         __match_args__ = ()
@@ -136,56 +135,3 @@ class TildeExpr:
         def __new__(cls, n: int) -> Self: ...
         @property
         def n(self) -> int: ...
-
-class BraceExpressionOrText:
-    __hash__: ClassVar[None]  # type: ignore[assignment]
-    def __eq__(self, other: object, /) -> bool: ...
-    @final
-    class Expr(BraceExpressionOrText):
-        __match_args__ = ("members",)
-        def __new__(cls, members: tuple[BraceExpressionMember, ...]) -> Self: ...
-        @property
-        def members(self) -> tuple[BraceExpressionMember, ...]: ...
-
-    @final
-    class Text(BraceExpressionOrText):
-        __match_args__ = ("text",)
-        def __new__(cls, text: str) -> Self: ...
-        @property
-        def text(self) -> str: ...
-
-class BraceExpressionMember:
-    __hash__: ClassVar[None]  # type: ignore[assignment]
-    def __eq__(self, other: object, /) -> bool: ...
-    @final
-    class NumberSequence(BraceExpressionMember):
-        __match_args__ = ("start", "end", "increment", "zero_padded_width")
-        def __new__(
-            cls, start: int, end: int, increment: int, zero_padded_width: int | None
-        ) -> Self: ...
-        @property
-        def start(self) -> int: ...
-        @property
-        def end(self) -> int: ...
-        @property
-        def increment(self) -> int: ...
-        @property
-        def zero_padded_width(self) -> int | None: ...
-
-    @final
-    class CharSequence(BraceExpressionMember):
-        __match_args__ = ("start", "end", "increment")
-        def __new__(cls, start: str, end: str, increment: int) -> Self: ...
-        @property
-        def start(self) -> str: ...
-        @property
-        def end(self) -> str: ...
-        @property
-        def increment(self) -> int: ...
-
-    @final
-    class Child(BraceExpressionMember):
-        __match_args__ = ("items",)
-        def __new__(cls, items: tuple[BraceExpressionOrText, ...]) -> Self: ...
-        @property
-        def items(self) -> tuple[BraceExpressionOrText, ...]: ...

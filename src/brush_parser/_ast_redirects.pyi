@@ -1,20 +1,21 @@
 from typing import ClassVar, Self, final
 
-from ._ast_commands import ProcessSubstitutionKind, Word
+from typing_extensions import disjoint_base
+
+from ._ast_commands import ProcessSubstitutionKind
 from ._ast_compound import SubshellCommand
+from ._ast_words import Word
+from ._node import _Node
 
 @final
-class RedirectList:
+class RedirectList(_Node):
     __match_args__ = ("items",)
-    __hash__: ClassVar[None]  # type: ignore[assignment]
     def __new__(cls, items: tuple[IoRedirect, ...]) -> Self: ...
     @property
     def items(self) -> tuple[IoRedirect, ...]: ...
-    def __eq__(self, other: object, /) -> bool: ...
 
-class IoRedirect:
-    __hash__: ClassVar[None]  # type: ignore[assignment]
-    def __eq__(self, other: object, /) -> bool: ...
+@disjoint_base
+class IoRedirect(_Node):
     @final
     class File(IoRedirect):
         __match_args__ = ("fd", "kind", "target")
@@ -56,7 +57,7 @@ class IoRedirect:
         def append(self) -> bool: ...
 
 @final
-class IoFileRedirectKind:
+class IoFileRedirectKind(_Node):
     Read: ClassVar[IoFileRedirectKind]
     Write: ClassVar[IoFileRedirectKind]
     Append: ClassVar[IoFileRedirectKind]
@@ -64,12 +65,9 @@ class IoFileRedirectKind:
     Clobber: ClassVar[IoFileRedirectKind]
     DuplicateInput: ClassVar[IoFileRedirectKind]
     DuplicateOutput: ClassVar[IoFileRedirectKind]
-    __hash__: ClassVar[None]  # type: ignore[assignment]
-    def __eq__(self, other: object, /) -> bool: ...
 
-class IoFileRedirectTarget:
-    __hash__: ClassVar[None]  # type: ignore[assignment]
-    def __eq__(self, other: object, /) -> bool: ...
+@disjoint_base
+class IoFileRedirectTarget(_Node):
     @final
     class Filename(IoFileRedirectTarget):
         __match_args__ = ("word",)
@@ -103,9 +101,8 @@ class IoFileRedirectTarget:
         def word(self) -> Word: ...
 
 @final
-class IoHereDocument:
+class IoHereDocument(_Node):
     __match_args__ = ("remove_tabs", "requires_expansion", "here_end", "doc")
-    __hash__: ClassVar[None]  # type: ignore[assignment]
     def __new__(
         cls, remove_tabs: bool, requires_expansion: bool, here_end: Word, doc: Word
     ) -> Self: ...
@@ -117,4 +114,3 @@ class IoHereDocument:
     def here_end(self) -> Word: ...
     @property
     def doc(self) -> Word: ...
-    def __eq__(self, other: object, /) -> bool: ...

@@ -1,14 +1,14 @@
 from typing import ClassVar, Self, final
 
-from ._ast_commands import UnexpandedArithmeticExpr, Word
 from ._ast_compound import DoGroupCommand
 from ._ast_lists import CompoundList
+from ._ast_words import UnexpandedArithmeticExpr, Word
+from ._node import _Node
 from ._source import SourceSpan
 
 @final
-class ForClauseCommand:
+class ForClauseCommand(_Node):
     __match_args__ = ("variable_name", "values", "body", "loc")
-    __hash__: ClassVar[None]  # type: ignore[assignment]
     def __new__(
         cls,
         variable_name: str,
@@ -24,12 +24,10 @@ class ForClauseCommand:
     def body(self) -> DoGroupCommand: ...
     @property
     def loc(self) -> SourceSpan: ...
-    def __eq__(self, other: object, /) -> bool: ...
 
 @final
-class ArithmeticForClauseCommand:
+class ArithmeticForClauseCommand(_Node):
     __match_args__ = ("initializer", "condition", "updater", "body", "loc")
-    __hash__: ClassVar[None]  # type: ignore[assignment]
     def __new__(
         cls,
         initializer: UnexpandedArithmeticExpr | None,
@@ -48,12 +46,10 @@ class ArithmeticForClauseCommand:
     def body(self) -> DoGroupCommand: ...
     @property
     def loc(self) -> SourceSpan: ...
-    def __eq__(self, other: object, /) -> bool: ...
 
 @final
-class CaseClauseCommand:
+class CaseClauseCommand(_Node):
     __match_args__ = ("value", "cases", "loc")
-    __hash__: ClassVar[None]  # type: ignore[assignment]
     def __new__(
         cls, value: Word, cases: tuple[CaseItem, ...], loc: SourceSpan
     ) -> Self: ...
@@ -63,12 +59,10 @@ class CaseClauseCommand:
     def cases(self) -> tuple[CaseItem, ...]: ...
     @property
     def loc(self) -> SourceSpan: ...
-    def __eq__(self, other: object, /) -> bool: ...
 
 @final
-class CaseItem:
+class CaseItem(_Node):
     __match_args__ = ("patterns", "cmd", "post_action", "loc")
-    __hash__: ClassVar[None]  # type: ignore[assignment]
     def __new__(
         cls,
         patterns: tuple[Word, ...],
@@ -84,20 +78,16 @@ class CaseItem:
     def post_action(self) -> CaseItemPostAction: ...
     @property
     def loc(self) -> SourceSpan | None: ...
-    def __eq__(self, other: object, /) -> bool: ...
 
 @final
-class CaseItemPostAction:
+class CaseItemPostAction(_Node):
     ExitCase: ClassVar[CaseItemPostAction]
     UnconditionallyExecuteNextCaseItem: ClassVar[CaseItemPostAction]
     ContinueEvaluatingCases: ClassVar[CaseItemPostAction]
-    __hash__: ClassVar[None]  # type: ignore[assignment]
-    def __eq__(self, other: object, /) -> bool: ...
 
 @final
-class IfClauseCommand:
+class IfClauseCommand(_Node):
     __match_args__ = ("condition", "then", "elses", "loc")
-    __hash__: ClassVar[None]  # type: ignore[assignment]
     def __new__(
         cls,
         condition: CompoundList,
@@ -113,23 +103,19 @@ class IfClauseCommand:
     def elses(self) -> tuple[ElseClause, ...] | None: ...
     @property
     def loc(self) -> SourceSpan: ...
-    def __eq__(self, other: object, /) -> bool: ...
 
 @final
-class ElseClause:
+class ElseClause(_Node):
     __match_args__ = ("condition", "body")
-    __hash__: ClassVar[None]  # type: ignore[assignment]
     def __new__(cls, condition: CompoundList | None, body: CompoundList) -> Self: ...
     @property
     def condition(self) -> CompoundList | None: ...
     @property
     def body(self) -> CompoundList: ...
-    def __eq__(self, other: object, /) -> bool: ...
 
 @final
-class WhileOrUntilClauseCommand:
+class WhileOrUntilClauseCommand(_Node):
     __match_args__ = ("condition", "body", "loc")
-    __hash__: ClassVar[None]  # type: ignore[assignment]
     def __new__(
         cls, condition: CompoundList, body: DoGroupCommand, loc: SourceSpan
     ) -> Self: ...
@@ -139,4 +125,3 @@ class WhileOrUntilClauseCommand:
     def body(self) -> DoGroupCommand: ...
     @property
     def loc(self) -> SourceSpan: ...
-    def __eq__(self, other: object, /) -> bool: ...

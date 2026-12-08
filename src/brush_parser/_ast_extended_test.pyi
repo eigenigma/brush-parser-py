@@ -1,22 +1,22 @@
 from typing import ClassVar, Self, final
 
-from ._ast_commands import Word
+from typing_extensions import disjoint_base
+
+from ._ast_words import Word
+from ._node import _Node
 from ._source import SourceSpan
 
 @final
-class ExtendedTestExprCommand:
+class ExtendedTestExprCommand(_Node):
     __match_args__ = ("expr", "loc")
-    __hash__: ClassVar[None]  # type: ignore[assignment]
     def __new__(cls, expr: ExtendedTestExpr, loc: SourceSpan) -> Self: ...
     @property
     def expr(self) -> ExtendedTestExpr: ...
     @property
     def loc(self) -> SourceSpan: ...
-    def __eq__(self, other: object, /) -> bool: ...
 
-class ExtendedTestExpr:
-    __hash__: ClassVar[None]  # type: ignore[assignment]
-    def __eq__(self, other: object, /) -> bool: ...
+@disjoint_base
+class ExtendedTestExpr(_Node):
     @final
     class And(ExtendedTestExpr):
         __match_args__ = ("left", "right")
@@ -72,7 +72,7 @@ class ExtendedTestExpr:
         def right(self) -> Word: ...
 
 @final
-class UnaryPredicate:
+class UnaryPredicate(_Node):
     FileExists: ClassVar[UnaryPredicate]
     FileExistsAndIsBlockSpecialFile: ClassVar[UnaryPredicate]
     FileExistsAndIsCharSpecialFile: ClassVar[UnaryPredicate]
@@ -97,11 +97,9 @@ class UnaryPredicate:
     ShellVariableIsSetAndNameRef: ClassVar[UnaryPredicate]
     StringHasZeroLength: ClassVar[UnaryPredicate]
     StringHasNonZeroLength: ClassVar[UnaryPredicate]
-    __hash__: ClassVar[None]  # type: ignore[assignment]
-    def __eq__(self, other: object, /) -> bool: ...
 
 @final
-class BinaryPredicate:
+class BinaryPredicate(_Node):
     FilesReferToSameDeviceAndInodeNumbers: ClassVar[BinaryPredicate]
     LeftFileIsNewerOrExistsWhenRightDoesNot: ClassVar[BinaryPredicate]
     LeftFileIsOlderOrDoesNotExistWhenRightDoes: ClassVar[BinaryPredicate]
@@ -119,5 +117,3 @@ class BinaryPredicate:
     ArithmeticLessThanOrEqualTo: ClassVar[BinaryPredicate]
     ArithmeticGreaterThan: ClassVar[BinaryPredicate]
     ArithmeticGreaterThanOrEqualTo: ClassVar[BinaryPredicate]
-    __hash__: ClassVar[None]  # type: ignore[assignment]
-    def __eq__(self, other: object, /) -> bool: ...

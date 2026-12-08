@@ -1,15 +1,16 @@
 from typing import ClassVar, Self, final
 
+from typing_extensions import disjoint_base
+
+from ._node import _Node
+
 @final
-class ParameterTestType:
+class ParameterTestType(_Node):
     UnsetOrNull: ClassVar[ParameterTestType]
     Unset: ClassVar[ParameterTestType]
-    __hash__: ClassVar[None]  # type: ignore[assignment]
-    def __eq__(self, other: object, /) -> bool: ...
 
-class Parameter:
-    __hash__: ClassVar[None]  # type: ignore[assignment]
-    def __eq__(self, other: object, /) -> bool: ...
+@disjoint_base
+class Parameter(_Node):
     @final
     class Positional(Parameter):
         __match_args__ = ("index",)
@@ -49,9 +50,8 @@ class Parameter:
         @property
         def concatenate(self) -> bool: ...
 
-class SpecialParameter:
-    __hash__: ClassVar[None]  # type: ignore[assignment]
-    def __eq__(self, other: object, /) -> bool: ...
+@disjoint_base
+class SpecialParameter(_Node):
     @final
     class AllPositionalParameters(SpecialParameter):
         __match_args__ = ("concatenate",)
@@ -90,17 +90,14 @@ class SpecialParameter:
         def __new__(cls) -> Self: ...
 
 @final
-class SubstringMatchKind:
+class SubstringMatchKind(_Node):
     Prefix: ClassVar[SubstringMatchKind]
     Suffix: ClassVar[SubstringMatchKind]
     FirstOccurrence: ClassVar[SubstringMatchKind]
     Anywhere: ClassVar[SubstringMatchKind]
-    __hash__: ClassVar[None]  # type: ignore[assignment]
-    def __eq__(self, other: object, /) -> bool: ...
 
-class ParameterTransformOp:
-    __hash__: ClassVar[None]  # type: ignore[assignment]
-    def __eq__(self, other: object, /) -> bool: ...
+@disjoint_base
+class ParameterTransformOp(_Node):
     @final
     class CapitalizeInitial(ParameterTransformOp):
         __match_args__ = ()

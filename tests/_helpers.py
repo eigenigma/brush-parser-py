@@ -1,6 +1,16 @@
 """Shared builders and narrowing helpers for hand-written expected trees."""
 
+from pathlib import Path
+
 from brush_parser import _core as core
+
+INSTALLED_STUB_DIR = Path(core.__file__).parent
+
+
+def installed_stubs() -> dict[str, str]:
+    return {
+        path.name: path.read_text() for path in sorted(INSTALLED_STUB_DIR.glob("*.pyi"))
+    }
 
 
 def span(start: int, end: int) -> core.SourceSpan:

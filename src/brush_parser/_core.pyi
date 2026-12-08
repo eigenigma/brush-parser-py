@@ -20,8 +20,6 @@ from ._ast_commands import (
     CommandSuffix,
     ProcessSubstitutionKind,
     SimpleCommand,
-    UnexpandedArithmeticExpr,
-    Word,
 )
 from ._ast_compound import (
     ArithmeticCommand,
@@ -56,8 +54,10 @@ from ._ast_redirects import (
     IoRedirect,
     RedirectList,
 )
+from ._ast_words import UnexpandedArithmeticExpr, Word
 from ._errors import ParseError, WordParseError
 from ._source import SourcePosition, SourceSpan
+from ._word_brace import BraceExpressionMember, BraceExpressionOrText
 from ._word_expressions import ParameterExpr
 from ._word_parameters import (
     Parameter,
@@ -67,8 +67,6 @@ from ._word_parameters import (
     SubstringMatchKind,
 )
 from ._word_pieces import (
-    BraceExpressionMember,
-    BraceExpressionOrText,
     TildeExpr,
     WordPiece,
     WordPieceWithSource,
