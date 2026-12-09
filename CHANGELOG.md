@@ -12,6 +12,8 @@ the binding keeps the upstream pin and is a patch release.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-09
+
 ### Changed
 
 - The upstream pin is `brush-parser` 0.5.0, and `BRUSH_PARSER_VERSION` is
@@ -143,5 +145,6 @@ the binding keeps the upstream pin and is a patch release.
 - `abi3-py312` wheels for macOS arm64 and manylinux x86_64 / aarch64, plus an
   sdist.
 
-[Unreleased]: https://github.com/eigenigma/brush-parser-py/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/eigenigma/brush-parser-py/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/eigenigma/brush-parser-py/releases/tag/v0.2.0
 [0.1.0]: https://github.com/eigenigma/brush-parser-py/releases/tag/v0.1.0
