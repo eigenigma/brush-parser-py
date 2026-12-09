@@ -39,13 +39,74 @@ the binding keeps the upstream pin and is a patch release.
     rejected it.
   - `( ( echo nested ) )` parses to a `Subshell` holding a `Subshell`; 0.4.0
     read it as an arithmetic command.
+  - Extended tests accept different input. Now rejected: `[[ x` followed
+    by a newline and `]]`, and `[[ -z == x ]]`, which 0.4.0 read as a
+    binary test. Now accepted: `[[ -z == ]]` as a unary test of the word
+    `==`, a newline right after `!` or `(`, and `[[ x ]] |& cat`, which
+    gives the test a `2>&1` redirect.
   - Here-document error messages changed. For `cat <<EOF` with no closing
     `EOF` line, the message starts with
     ``unterminated here document; tag(s) `EOF` declared at 1,10``; for
-    `cat <<` followed by a blank, it starts with
+    input that ends with `cat <<` and a space, it starts with
     `missing here-document tag at end of input`.
+  - A here-document tag written as `$(tag)` matches a closing `$(tag)`
+    line; 0.4.0 reported the here document as unterminated.
+  - A here document opened inside a nested command substitution parses when
+    more commands follow it inside the outer substitution: the lines
+    `echo $(echo $(cat <<EOF)`, `body`, `EOF`, `echo more` and `)` parse;
+    0.4.0 raised `ParseError`.
+  - A here document opened inside a command substitution stays inside it.
+    For `x="$(cat <<EOF)"` followed by `body` and `EOF` lines, the
+    assignment's value holds the operator, tag and body, and the command
+    has no `IoRedirect.HereDocument`; 0.4.0 attached the here document to
+    the outer command and left `$(cat )` in the value.
+  - An empty quoted tag with nothing after it, as in `cat <<''` and a
+    newline ending the input, raises `ParseError` as an unterminated here
+    document; 0.4.0 returned an empty body.
+  - An unterminated `$(`, `$((` or `$[` in a word raises `WordParseError`:
+    `parse_word` and `parse_heredoc` raise for `a$(echo` or `$((1 +`, where
+    0.4.0 returned them as text pieces.
+  - `parse_brace_expansions` returns `None` when the first piece of the
+    word fails on an unterminated expansion, as in `$(x` or `"a$(`, and
+    raises when a complete piece parses before the failure, as the `a` in
+    `a$(` does; 0.4.0 returned `a$(` and `$(x` as text.
+  - A `$[` expansion runs to its matching `]`: `parse_word("$[ a[1] + 2 ]")`
+    gives one `ArithmeticExpression` over the whole word, where 0.4.0
+    stopped at the subscript's `]` and left `Text(" + 2 ]")`.
+  - The word parsers find the end of a command substitution as the program
+    parser does. For `$(echo hi # )` followed by a newline and `)`,
+    `parse_word` returns one `CommandSubstitution` up to the final `)`,
+    where 0.4.0 stopped at the `)` in the comment. With
+    `enable_extended_globbing=False`, `parse_word("$(echo @(#))")` raises
+    `WordParseError`; 0.4.0 accepted it.
+  - Text inside `${...}` parses more leniently: `echo ${x:-a@(}` parses,
+    where 0.4.0 raised an unterminated extglob error.
+  - A tab inside `"${x:-a<tab>b}"` stays a tab in `Word.value`; 0.4.0
+    turned it into a space.
+  - `$$` followed by `{` is the process ID and literal text in a program:
+    `echo $${u` parses, matching what `parse_word` already returned, where
+    0.4.0 raised an unterminated variable expression error. An unclosed
+    `${u` still raises.
+  - A quoted `)` inside an extended glob parses: `echo @(a|')'|b)x` no
+    longer raises an unterminated-quote error.
+  - `WordPiece.BackquotedCommandSubstitution.command` unescapes `\$` to `$`
+    and `\\` to `\`: `` `echo \$USER` `` gives `echo $USER`; 0.4.0 kept
+    the backslash in both. A `\\` right before the closing backquote stays a
+    pair.
   - The tokenizer rejects more than 32 nested bracket-delimited expansions:
     33 nested `$(` given to `parse_program` raise `ParseError`.
+  - A word after a backslash-newline continuation starts at its first
+    character: in `echo word \` followed by a newline and `next`, the
+    `next` word's `loc` starts on line 2; 0.4.0 started it at the
+    backslash.
+  - A continuation inside an operator or expansion joins it: `a&`,
+    backslash-newline, `&b` parses as `a && b`, and `$`, backslash-newline,
+    `(x)` gives the word `$(x)`; 0.4.0 raised `ParseError` for both.
+  - Numbers too large for their field no longer panic with a
+    `PanicException`: `parse_brace_expansions` returns a sequence with an
+    oversized increment as `Text`, `parse_program` reads an oversized
+    descriptor before `>` as an ordinary word, and `parse_word` reads
+    `~99999999999999999999` as `TildeExpr.UserHome`.
 - Parsed unit-enum values are the original class members, so identity checks
   such as `separator is SeparatorOperator.Async` now succeed.
 
